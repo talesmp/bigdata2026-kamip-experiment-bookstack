@@ -1,0 +1,76 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..c56ad77 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -120,12 +120,15 @@ class PageRepo
+         $oldName = $page->name;
+         $oldHtml = $page->html;
+         $oldMarkdown = $page->markdown;
++        $isMinorEdit = filter_var($input['minor_edit'] ?? false, FILTER_VALIDATE_BOOLEAN);
+ 
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, minor edits do not increment the revision count
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..4624124 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -256,6 +256,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..029b298 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -96,6 +96,8 @@
+     </div>
+ 
+     <div class="flex-container-row justify-flex-end gap-x-m items-center">
++        @include('form.custom-checkbox', ['name' => 'minor_edit', 'value' => '1', 'checked' => false, 'label' => trans('entities.pages_edit_minor_edit')])
++
+         <div component="dropdown"
+              option:dropdown:move-menu="true"
+              class="dropdown-container">
+diff --git a/tests/Entity/PageRevisionTest.php b/tests/Entity/PageRevisionTest.php
+index 3828bd0..bd06c12 100644
+--- a/tests/Entity/PageRevisionTest.php
++++ b/tests/Entity/PageRevisionTest.php
+@@ -131,6 +131,24 @@ class PageRevisionTest extends TestCase
+         $this->assertTrue(Page::find($page->id)->revision_count === $startCount + 1);
+     }
+ 
++    public function test_page_revision_count_does_not_increment_on_minor_edit()
++    {
++        $this->asAdmin();
++        $page = $this->entities->page();
++        $startCount = $page->revision_count;
++
++        $resp = $this->put($page->getUrl(), ['name' => $page->name, 'html' => '<p>Typo fixed</p>', 'minor_edit' => '1']);
++        $resp->assertRedirect($page->getUrl());
++
++        $page->refresh();
++        $this->assertEquals($startCount, $page->revision_count);
++        $this->assertStringContainsString('Typo fixed', $page->html);
++
++        $this->put($page->getUrl(), ['name' => $page->name, 'html' => '<p>Substantial change</p>']);
++        $page->refresh();
++        $this->assertEquals($startCount + 1, $page->revision_count);
++    }
++
+     public function test_revision_count_shown_in_page_meta()
+     {
+         $page = $this->entities->page();

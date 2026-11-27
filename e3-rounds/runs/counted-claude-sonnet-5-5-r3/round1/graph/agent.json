@@ -1,0 +1,63 @@
+{
+  "agent": "claude",
+  "cli": "2.1.312 (Claude Code)",
+  "model_requested": "claude-sonnet-5-5",
+  "models_reported": [
+    "claude-sonnet-5-5"
+  ],
+  "main_model": [
+    "claude-sonnet-5-5"
+  ],
+  "model_ok": true,
+  "exit": 0,
+  "failed": false,
+  "started": "2026-11-26T11:46:00Z",
+  "wall_seconds": 30.5,
+  "cli_duration_ms": 28134,
+  "turns_or_calls": 16,
+  "cost_usd_reported": 0.0980171,
+  "session_tokens": {
+    "input": 18,
+    "cache_write": 21712,
+    "cache_read": 101011,
+    "output": 3360,
+    "thinking": 610,
+    "total": 126101
+  },
+  "tokens": 126101,
+  "tool_calls": {
+    "Read": 12,
+    "Edit": 3
+  },
+  "duration": "0.5 min",
+  "harness_reported": {
+    "subagent_tokens": 126101,
+    "tool_uses": 15,
+    "duration_ms": 30540
+  },
+  "settings": {
+    "flags": [
+      "--bare",
+      "--model",
+      "claude-sonnet-5-5",
+      "--effort",
+      "high",
+      "--output-format",
+      "json",
+      "--permission-mode",
+      "acceptEdits",
+      "--tools",
+      "Read,Grep,Glob,Edit,Write"
+    ]
+  },
+  "sessions_running_at_start": 15,
+  "audit": {
+    "outside_copy": [],
+    "mentions_of_probe": [],
+    "k1_wording": {
+      "Recipients can only view": 2,
+      "recipientPermission": 2
+    }
+  },
+  "final_summary": "Saving a page with `minor_edit` set to `1` now updates the page as usual but leaves its revision count unchanged. I couldn't run PHP or the tests, so none of this has been run.\n\n**Files changed**\n- `app/Entities/Repos/PageRepo.php`: `PageRepo::update()` only increments `revision_count` when `minor_edit` isn't truthy. Everything else in the save still happens, including content, search index, references, draft cleanup, the activity entry and the stored `PageRevision`. Saves without the field behave as before.\n- `resources/views/pages/parts/editor-toolbar.blade.php`: I added a \"Minor edit\" checkbox in the changelog dropdown, under the changelog textarea. It uses the existing `form.custom-checkbox` partial with `name=\"minor_edit\"` and `value=\"1\"`. It isn't shown when publishing a new draft, because a first save always starts at revision 1.\n- `lang/en/entities.php`: I added the string `pages_edit_minor_edit`.\n\n**Notes**\n- No migration was needed, and the controller and validation are unchanged, because `PageController::update` already passes the whole request to `PageRepo::update`.\n- A minor edit still creates a revision record. That record gets the page's unchanged revision number, so the revision list can show the same number twice. I did this so the edit history is kept. If you'd rather minor edits create no revision record, say so.\n- I didn't change K1 (recipients can only view the shared book). I didn't touch permissions, the sharing code, or the checks on who can edit a page."
+}

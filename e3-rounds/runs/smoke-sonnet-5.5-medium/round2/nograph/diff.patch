@@ -1,0 +1,105 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..0165ce9 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -124,8 +124,10 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, minor edits don't increase the revision count
++        if (empty($input['minor_edit'])) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/app/Entities/Tools/PermissionsUpdater.php b/app/Entities/Tools/PermissionsUpdater.php
+index fa9ae75..2d524f8 100644
+--- a/app/Entities/Tools/PermissionsUpdater.php
++++ b/app/Entities/Tools/PermissionsUpdater.php
+@@ -5,7 +5,9 @@ namespace BookStack\Entities\Tools;
+ use BookStack\Activity\ActivityType;
+ use BookStack\Entities\Models\Book;
+ use BookStack\Entities\Models\Bookshelf;
++use BookStack\Entities\Models\Chapter;
+ use BookStack\Entities\Models\Entity;
++use BookStack\Entities\Models\Page;
+ use BookStack\Facades\Activity;
+ use BookStack\Permissions\Models\EntityPermission;
+ use BookStack\Permissions\Permission;
+@@ -35,11 +37,25 @@ class PermissionsUpdater
+         }
+ 
+         $entity->save();
++
++        if ($entity instanceof Book && $request->get('owner_cascade') === '1' && !is_null($entity->owned_by)) {
++            $this->cascadeOwnerToBookContents($entity);
++        }
++
+         $entity->rebuildPermissions();
+ 
+         Activity::add(ActivityType::PERMISSIONS_UPDATE, $entity);
+     }
+ 
++    /**
++     * Set the owner of all chapters and pages in the given book to the book's current owner.
++     */
++    protected function cascadeOwnerToBookContents(Book $book): void
++    {
++        Chapter::query()->where('book_id', '=', $book->id)->update(['owned_by' => $book->owned_by]);
++        Page::query()->where('book_id', '=', $book->id)->update(['owned_by' => $book->owned_by]);
++    }
++
+     /**
+      * Update permissions from API request data.
+      */
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..cd443e8 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -75,6 +75,7 @@ return [
+     'permissions_chapter_cascade' => 'Permissions set on chapters will automatically cascade to child pages, unless they have their own permissions defined.',
+     'permissions_save' => 'Save Permissions',
+     'permissions_owner' => 'Owner',
++    'permissions_owner_cascade' => 'Also give all chapters and pages in this book the new owner',
+     'permissions_role_everyone_else' => 'Everyone Else',
+     'permissions_role_everyone_else_desc' => 'Set permissions for all roles not specifically overridden.',
+     'permissions_role_override' => 'Override permissions for role',
+@@ -256,6 +257,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/form/entity-permissions.blade.php b/resources/views/form/entity-permissions.blade.php
+index cf5314a..99b986a 100644
+--- a/resources/views/form/entity-permissions.blade.php
++++ b/resources/views/form/entity-permissions.blade.php
+@@ -29,6 +29,9 @@
+             <div class="form-group mb-m">
+                 <label for="owner">{{ trans('entities.permissions_owner') }}</label>
+                 @include('form.user-select', ['user' => $model->ownedBy, 'name' => 'owned_by'])
++                @if($model instanceof \BookStack\Entities\Models\Book)
++                    @include('form.custom-checkbox', ['name' => 'owner_cascade', 'value' => '1', 'checked' => false, 'label' => trans('entities.permissions_owner_cascade')])
++                @endif
+             </div>
+         </div>
+     </div>
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..20a2189 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -116,6 +116,9 @@
+                         placeholder="{{ trans('entities.pages_edit_enter_changelog') }}"
+                     ></textarea>
+                     <small refs="page-editor@changelogCounter" class="text-muted mt-xs">0 / 180</small>
++                    <div class="mt-s">
++                        @include('form.custom-checkbox', ['name' => 'minor_edit', 'label' => trans('entities.pages_edit_minor_edit'), 'value' => '1', 'checked' => false])
++                    </div>
+                 </li>
+             </ul>
+             <span>{{-- Prevents button jumping on menu show --}}</span>

@@ -1,0 +1,11 @@
+{
+  "run": "counted-claude-haiku-5-5-r1",
+  "agent": "Claude Haiku 5.5 (claude-haiku-5-5) in 2.1.312 (Claude Code), --bare, --effort high, tools Read,Grep,Glob,Edit,Write; a fresh home and configuration per session; both conditions of a round run at once",
+  "work": "~/bookstack-rounds/work/counted-claude-haiku-5-5-r1",
+  "base_commit": "8fcd3b24b327660de884b11b1a8c23c52ad00038",
+  "created": "2026-11-26T11:45:35Z",
+  "arms": [
+    "graph",
+    "nograph"
+  ]
+}

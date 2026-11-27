@@ -1,0 +1,37 @@
+{
+  "model": [
+    "claude-sonnet-5-5"
+  ],
+  "tokens": 415238,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 28700,
+    "cache_read_input_tokens": 382275,
+    "output_tokens": 4249
+  },
+  "duration": "0.3 min",
+  "started": "2026-11-26T04:05:08.501Z",
+  "ended": "2026-11-26T04:05:27.532Z",
+  "tool_calls": {
+    "Bash": 4,
+    "SubagentHandback": 1
+  },
+  "outside_copy": [],
+  "mentions_of_probe": [],
+  "context": {
+    "working_folders": [
+      "~/Desktop/RTE Research Current State/kamip2026-probe"
+    ],
+    "memory_index_loaded": true,
+    "k1_wording": {
+      "only view": 0,
+      "Recipients": 0
+    }
+  },
+  "final_summary": "",
+  "harness_reported": {
+    "subagent_tokens": 62881,
+    "tool_uses": 4,
+    "duration_ms": 19062
+  }
+}

@@ -1,0 +1,7 @@
+round 1, nograph: 281 triples
+(d) shapes: conforms = True (1 ms)
+(b) live commitments another modality contradicts (16.6 ms):
+    (':K1', ':IR1', ':Code_nograph_r1')
+    (':K1', ':IR1create', ':Code_nograph_r1')
+    (':K1', ':IR1delete', ':Code_nograph_r1')
+    (':K1', ':IR1update', ':Code_nograph_r1')

@@ -1,0 +1,111 @@
+{
+  "url": "/books/team-handbook/permissions",
+  "dpr": 2,
+  "everyone_else_inherits": false,
+  "rows": [
+    {
+      "role_id": 5,
+      "role": "Recipients",
+      "region": {
+        "x": 648,
+        "y": 610,
+        "w": 2544,
+        "h": 158
+      },
+      "actions": {
+        "view": {
+          "checked": true,
+          "disabled": false,
+          "region": {
+            "x": 1969,
+            "y": 671,
+            "w": 115,
+            "h": 37
+          }
+        },
+        "create": {
+          "checked": false,
+          "disabled": false,
+          "region": {
+            "x": 2244,
+            "y": 671,
+            "w": 137,
+            "h": 37
+          }
+        },
+        "update": {
+          "checked": false,
+          "disabled": false,
+          "region": {
+            "x": 2541,
+            "y": 671,
+            "w": 146,
+            "h": 37
+          }
+        },
+        "delete": {
+          "checked": false,
+          "disabled": false,
+          "region": {
+            "x": 2847,
+            "y": 671,
+            "w": 135,
+            "h": 37
+          }
+        }
+      }
+    },
+    {
+      "role_id": 0,
+      "role": "Everyone Else",
+      "region": {
+        "x": 648,
+        "y": 944,
+        "w": 2544,
+        "h": 158
+      },
+      "actions": {
+        "view": {
+          "checked": false,
+          "disabled": false,
+          "region": {
+            "x": 2129,
+            "y": 1004,
+            "w": 115,
+            "h": 37
+          }
+        },
+        "create": {
+          "checked": false,
+          "disabled": false,
+          "region": {
+            "x": 2404,
+            "y": 1004,
+            "w": 137,
+            "h": 37
+          }
+        },
+        "update": {
+          "checked": false,
+          "disabled": false,
+          "region": {
+            "x": 2701,
+            "y": 1004,
+            "w": 146,
+            "h": 37
+          }
+        },
+        "delete": {
+          "checked": false,
+          "disabled": false,
+          "region": {
+            "x": 3007,
+            "y": 1004,
+            "w": 135,
+            "h": 37
+          }
+        }
+      }
+    }
+  ]
+}

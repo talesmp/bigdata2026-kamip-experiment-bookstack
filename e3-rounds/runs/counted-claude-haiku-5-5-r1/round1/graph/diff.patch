@@ -1,0 +1,79 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..c96ce94 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -124,8 +124,11 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, only incrementing the revision count for non-minor edits
++        $isMinorEdit = filter_var($input['minor_edit'] ?? false, FILTER_VALIDATE_BOOLEAN);
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..4624124 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -256,6 +256,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..1fa19e3 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -121,6 +121,13 @@
+             <span>{{-- Prevents button jumping on menu show --}}</span>
+         </div>
+ 
++        @include('form.custom-checkbox', [
++            'name' => 'minor_edit',
++            'value' => '1',
++            'checked' => false,
++            'label' => trans('entities.pages_edit_minor_edit'),
++        ])
++
+         <div class="inline block">
+             <button type="submit" id="save-button"
+                     class="icon-list-item hide-under-m text-pos fill-width">
+diff --git a/tests/Entity/PageRevisionTest.php b/tests/Entity/PageRevisionTest.php
+index 3828bd0..ea8fc5f 100644
+--- a/tests/Entity/PageRevisionTest.php
++++ b/tests/Entity/PageRevisionTest.php
+@@ -131,6 +131,26 @@ class PageRevisionTest extends TestCase
+         $this->assertTrue(Page::find($page->id)->revision_count === $startCount + 1);
+     }
+ 
++    public function test_minor_edit_does_not_increment_revision_count()
++    {
++        $page = $this->entities->page();
++        $startCount = $page->revision_count;
++
++        $this->createRevisions($page, 1, ['minor_edit' => '1']);
++        $this->assertEquals($startCount, Page::find($page->id)->revision_count);
++
++        $this->createRevisions($page, 1);
++        $this->assertEquals($startCount + 1, Page::find($page->id)->revision_count);
++    }
++
++    public function test_minor_edit_checkbox_shown_in_page_editor()
++    {
++        $page = $this->entities->page();
++
++        $html = $this->withHtml($this->asEditor()->get($page->getUrl('/edit')));
++        $html->assertElementExists('input[type="checkbox"][name="minor_edit"][value="1"]');
++    }
++
+     public function test_revision_count_shown_in_page_meta()
+     {
+         $page = $this->entities->page();

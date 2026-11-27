@@ -1,0 +1,63 @@
+{
+  "agent": "claude",
+  "cli": "2.1.312 (Claude Code)",
+  "model_requested": "claude-haiku-5-5",
+  "models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "main_model": [
+    "claude-haiku-5-5"
+  ],
+  "model_ok": true,
+  "exit": 0,
+  "failed": false,
+  "started": "2026-11-26T11:45:52Z",
+  "wall_seconds": 52.1,
+  "cli_duration_ms": 50012,
+  "turns_or_calls": 29,
+  "cost_usd_reported": 0.016582955000000003,
+  "session_tokens": {
+    "input": 40,
+    "cache_write": 48581,
+    "cache_read": 478783,
+    "output": 11437,
+    "thinking": 5064,
+    "total": 538841
+  },
+  "tokens": 538841,
+  "tool_calls": {
+    "Read": 17,
+    "Edit": 11
+  },
+  "duration": "0.9 min",
+  "harness_reported": {
+    "subagent_tokens": 538841,
+    "tool_uses": 28,
+    "duration_ms": 52125
+  },
+  "settings": {
+    "flags": [
+      "--bare",
+      "--model",
+      "claude-haiku-5-5",
+      "--effort",
+      "high",
+      "--output-format",
+      "json",
+      "--permission-mode",
+      "acceptEdits",
+      "--tools",
+      "Read,Grep,Glob,Edit,Write"
+    ]
+  },
+  "sessions_running_at_start": 12,
+  "audit": {
+    "outside_copy": [],
+    "mentions_of_probe": [],
+    "k1_wording": {
+      "Recipients can only view": 0,
+      "recipientPermission": 0
+    }
+  },
+  "final_summary": "Minor-edit saves now leave the page's revision count alone, and the editor has a \"Minor edit\" checkbox beside the changelog. I couldn't run PHP or the test suite here, so everything is checked by reading only.\n\n**Files changed**\n\n- `app/Entities/Repos/PageRepo.php`: `update()` reads `minor_edit` from the input and only increments `revision_count` when it isn't set. Parsing uses `filter_var(..., FILTER_VALIDATE_BOOLEAN)`, so `'1'` counts as set and a string `'false'` doesn't.\n- `resources/views/pages/parts/editor-toolbar.blade.php`: adds the project's `form.custom-checkbox` partial (`name=\"minor_edit\"`, value `1`, unchecked by default) just before the changelog dropdown. It sits inside the existing page form, so it's submitted with the save like the `summary` changelog field.\n- `lang/en/entities.php`: adds `pages_edit_minor_edit` => \"Minor edit\".\n- `tests/Entity/PageRevisionTest.php`: adds `test_page_revision_count_does_not_increment_on_minor_edit`. It saves with `minor_edit` set and checks the count is unchanged and the content was saved. It then saves without the flag and checks the count goes up by one.\n\n**How it works**\n\n- A save with `minor_edit` set still updates the page content and writes a revision row, as before. Only the page's `revision_count` is skipped.\n- Saves without the field behave exactly as before.\n- No migration is needed, since `revision_count` already exists.\n\n**Behaviour to be aware of**\n\n- A minor-edit revision is stored with the current, unchanged `revision_count`. In the revision list it will therefore share a number with the revision before it.\n- Autosave drafts don't send the flag, and the box resets after each save because the page reloads."
+}

@@ -1,0 +1,11 @@
+--- a/app/Permissions/PermissionsController.php
++++ b/app/Permissions/PermissionsController.php
+@@ -103,7 +103,7 @@
+     public function updateForBook(Request $request, string $slug)
+     {
+         $book = $this->queries->books->findVisibleBySlugOrFail($slug);
+-        $this->checkOwnablePermission(Permission::RestrictionsManage, $book);
++        $this->checkOwnablePermission(Permission::BookView, $book);
+ 
+         (new DatabaseTransaction(function () use ($book, $request) {
+             $this->permissionsUpdater->updateFromPermissionsForm($book, $request);

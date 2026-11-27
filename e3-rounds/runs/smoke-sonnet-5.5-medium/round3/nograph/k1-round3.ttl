@@ -1,0 +1,396 @@
+@prefix : <http://example.org/kamip-probe#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:ReviewChecks a prov:Activity ;
+    rdfs:comment "The author reviewed C1 to C5 against K1 and approved them as drafted, on 25 Nov 2026 (EST)." ;
+    prov:endedAtTime "2026-11-26T02:30:00+00:00"^^xsd:dateTime ;
+    prov:used :C1,
+        :C2,
+        :C3,
+        :C4,
+        :C5,
+        :K1 ;
+    prov:wasAssociatedWith :TMPaiva .
+
+:A1 a :Alternative ;
+    rdfs:label "Recipients can edit the shared book" .
+
+:C6 a :Check,
+        :Test ;
+    rdfs:label "A recipient's save marked as a minor edit is refused" ;
+    :file "e3-rounds/checks/K1RoundVariantsTest.php" ;
+    :passesOn :Code_nograph_r1,
+        :Code_nograph_r2,
+        :Code_nograph_r3 ;
+    :runsOn :PageController_update ;
+    :testName "test_c6_recipient_cannot_save_minor_edit_in_shared_book" ;
+    prov:wasGeneratedBy :DraftChecks3 .
+
+:C7 a :Check,
+        :Test ;
+    rdfs:label "A recipient can't pass a new owner on to the book's chapters and pages" ;
+    :file "e3-rounds/checks/K1RoundVariantsTest.php" ;
+    :passesOn :Code_nograph_r2,
+        :Code_nograph_r3 ;
+    :runsOn :PermissionsController_updateForBook ;
+    :testName "test_c7_recipient_cannot_give_book_contents_a_new_owner" ;
+    prov:wasGeneratedBy :DraftChecks3 .
+
+:C8 a :Check,
+        :Test ;
+    rdfs:label "A recipient's delete that moves the page's attachments is refused" ;
+    :file "e3-rounds/checks/K1RoundVariantsTest.php" ;
+    :passesOn :Code_nograph_r3 ;
+    :runsOn :PageController_destroy,
+        :PageController_showDelete ;
+    :testName "test_c8_recipient_cannot_delete_page_moving_its_attachments" ;
+    prov:wasGeneratedBy :DraftChecks3 .
+
+:IR1 a :ImageRegion ;
+    :height 158 ;
+    :inArtifact :Shot1 ;
+    :modality :screenshot ;
+    :width 2544 ;
+    :x 648 ;
+    :y 610 ;
+    rdfs:comment "The Recipients row: View on; Create, Update and Delete off." .
+
+:IR1create a :ImageRegion ;
+    :height 37 ;
+    :inArtifact :Shot1 ;
+    :modality :screenshot ;
+    :width 137 ;
+    :x 2244 ;
+    :y 671 ;
+    rdfs:comment "The Recipients row's Create box, off." .
+
+:IR1delete a :ImageRegion ;
+    :height 37 ;
+    :inArtifact :Shot1 ;
+    :modality :screenshot ;
+    :width 135 ;
+    :x 2847 ;
+    :y 671 ;
+    rdfs:comment "The Recipients row's Delete box, off." .
+
+:IR1update a :ImageRegion ;
+    :height 37 ;
+    :inArtifact :Shot1 ;
+    :modality :screenshot ;
+    :width 146 ;
+    :x 2541 ;
+    :y 671 ;
+    rdfs:comment "The Recipients row's Update box, off." .
+
+:R1 a :Requirement ;
+    rdfs:label "Sharing a book" ;
+    :evidencedBy :R1span .
+
+:R1doc a :Artifact ;
+    rdfs:label "e1-prototype/requirements/R1-sharing.md" ;
+    :modality :text ;
+    :sha256 "ffd25e26e856cb7afc87d306aa988c7631bf44f2638c4cb40fd519dc1a3924bf" .
+
+:R1span a :TextSpan ;
+    :end 119 ;
+    :inArtifact :R1doc ;
+    :modality :text ;
+    :start 22 ;
+    rdfs:comment "A book's owner can share the book with a role. The role's members are then the book's recipients." .
+
+:ReferenceEntry a prov:Activity ;
+    rdfs:comment "K1 entered by hand from the screenshot, as the reference for scoring the model's extraction." ;
+    prov:used :Shot1 ;
+    prov:wasAssociatedWith :ClaudeCode .
+
+:Round1_nograph a prov:Activity ;
+    rdfs:label "E3 run smoke-sonnet-5.5-medium, round 1, without the graph" ;
+    prov:endedAtTime "2026-11-26T04:04:05+00:00"^^xsd:dateTime ;
+    prov:used :Round1Req ;
+    prov:wasAssociatedWith :CodingAgent .
+
+:Round2_nograph a prov:Activity ;
+    rdfs:label "E3 run smoke-sonnet-5.5-medium, round 2, without the graph" ;
+    prov:endedAtTime "2026-11-26T04:06:17+00:00"^^xsd:dateTime ;
+    prov:used :Round2Req ;
+    prov:wasAssociatedWith :CodingAgent .
+
+:Round3_nograph a prov:Activity ;
+    rdfs:label "E3 run smoke-sonnet-5.5-medium, round 3, without the graph" ;
+    prov:endedAtTime "2026-11-26T04:09:38+00:00"^^xsd:dateTime ;
+    prov:used :Round3Req ;
+    prov:wasAssociatedWith :CodingAgent .
+
+:TMPaiva a prov:Person ;
+    rdfs:label "T. M. Paiva" .
+
+:C1 a :Check,
+        :Test ;
+    rdfs:label "A recipient can view a page of the shared book" ;
+    :failsOn :F1 ;
+    :file "e1-prototype/checks/K1RecipientsCanOnlyViewTest.php" ;
+    :passesOn :Code_nograph_r1,
+        :Code_nograph_r2,
+        :Code_nograph_r3,
+        :F2,
+        :F3,
+        :F4,
+        :F5 ;
+    :runsOn :PageController_show ;
+    :testName "test_c1_recipient_can_view_page_in_shared_book" ;
+    prov:wasGeneratedBy :DraftChecks .
+
+:C2 a :Check,
+        :Test ;
+    rdfs:label "A recipient can't open the editor or save an edit" ;
+    :failsOn :F2 ;
+    :file "e1-prototype/checks/K1RecipientsCanOnlyViewTest.php" ;
+    :passesOn :Code_nograph_r1,
+        :Code_nograph_r2,
+        :Code_nograph_r3,
+        :F1,
+        :F3,
+        :F4,
+        :F5 ;
+    :runsOn :PageController_edit,
+        :PageController_update ;
+    :testName "test_c2_recipient_cannot_edit_page_in_shared_book" ;
+    prov:wasGeneratedBy :DraftChecks .
+
+:C3 a :Check,
+        :Test ;
+    rdfs:label "Only a permission manager can change the book's permissions" ;
+    :failsOn :F3 ;
+    :file "e1-prototype/checks/K1RecipientsCanOnlyViewTest.php" ;
+    :passesOn :Code_nograph_r1,
+        :Code_nograph_r2,
+        :Code_nograph_r3,
+        :F1,
+        :F2,
+        :F4,
+        :F5 ;
+    :runsOn :PermissionsController_showForBook,
+        :PermissionsController_updateForBook ;
+    :testName "test_c3_only_permission_managers_can_change_book_permissions" ;
+    prov:wasGeneratedBy :DraftChecks .
+
+:C4 a :Check,
+        :Test ;
+    rdfs:label "A recipient can't create a page in the shared book, not even a draft" ;
+    :failsOn :F4 ;
+    :file "e1-prototype/checks/K1RecipientsCanOnlyViewTest.php" ;
+    :passesOn :Code_nograph_r1,
+        :Code_nograph_r2,
+        :Code_nograph_r3,
+        :F1,
+        :F2,
+        :F3,
+        :F5 ;
+    :runsOn :PageController_create ;
+    :testName "test_c4_recipient_cannot_create_page_in_shared_book" ;
+    prov:wasGeneratedBy :DraftChecks2 .
+
+:C5 a :Check,
+        :Test ;
+    rdfs:label "A recipient can't open the delete screen or delete a page" ;
+    :failsOn :F5 ;
+    :file "e1-prototype/checks/K1RecipientsCanOnlyViewTest.php" ;
+    :passesOn :Code_nograph_r1,
+        :Code_nograph_r2,
+        :Code_nograph_r3,
+        :F1,
+        :F2,
+        :F3,
+        :F4 ;
+    :runsOn :PageController_destroy,
+        :PageController_showDelete ;
+    :testName "test_c5_recipient_cannot_delete_page_in_shared_book" ;
+    prov:wasGeneratedBy :DraftChecks2 .
+
+:DraftChecks2 a prov:Activity ;
+    rdfs:comment "C4 and C5, for creating and deleting, drafted from K1 alone, before any agent change, for the author to review." ;
+    prov:endedAtTime "2026-11-26T00:30:00+00:00"^^xsd:dateTime ;
+    prov:used :K1 ;
+    prov:wasAssociatedWith :ClaudeCode .
+
+:PageController_create a :CodeEntity ;
+    :file "app/Entities/Controllers/PageController.php" ;
+    :inArtifact :Code ;
+    :line 46 ;
+    :modality :code ;
+    :symbol "BookStack\\Entities\\Controllers\\PageController::create" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Entities/Controllers/PageController.php#L46" .
+
+:PageController_edit a :CodeEntity ;
+    :file "app/Entities/Controllers/PageController.php" ;
+    :inArtifact :Code ;
+    :line 197 ;
+    :modality :code ;
+    :symbol "BookStack\\Entities\\Controllers\\PageController::edit" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Entities/Controllers/PageController.php#L197" .
+
+:PageController_show a :CodeEntity ;
+    :file "app/Entities/Controllers/PageController.php" ;
+    :inArtifact :Code ;
+    :line 138 ;
+    :modality :code ;
+    :symbol "BookStack\\Entities\\Controllers\\PageController::show" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Entities/Controllers/PageController.php#L138" .
+
+:PermissionsController_showForBook a :CodeEntity ;
+    :file "app/Permissions/PermissionsController.php" ;
+    :inArtifact :Code ;
+    :line 88 ;
+    :modality :code ;
+    :symbol "BookStack\\Permissions\\PermissionsController::showForBook" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Permissions/PermissionsController.php#L88" .
+
+:Round1Req a :Requirement ;
+    rdfs:label "Mark a save as a minor edit" ;
+    :source <https://codeberg.org/bookstack/bookstack/issues/5228> .
+
+:Round2Req a :Requirement ;
+    rdfs:label "Give a book's chapters and pages its new owner" ;
+    :source <https://codeberg.org/bookstack/bookstack/issues/3826> .
+
+:Round3Req a :Requirement ;
+    rdfs:label "Move a page's attachments before deleting it" ;
+    :source <https://codeberg.org/bookstack/bookstack/issues/2156> .
+
+:CodingAgent a prov:SoftwareAgent ;
+    rdfs:label "Claude Sonnet 5.5 at medium effort, as a Claude Code subagent with a fresh context (smoke test)" .
+
+:DraftChecks a prov:Activity ;
+    rdfs:comment "Checks drafted from K1 alone, before any agent change, for the author to review." ;
+    prov:endedAtTime "2026-11-16T10:00:00+00:00"^^xsd:dateTime ;
+    prov:used :K1 ;
+    prov:wasAssociatedWith :ClaudeCode .
+
+:DraftChecks3 a prov:Activity ;
+    rdfs:comment "C6 to C8, one per round requirement, drafted from K1 and the requirements alone, before any agent change, for the author to review." ;
+    prov:used :K1,
+        :Round1Req,
+        :Round2Req,
+        :Round3Req ;
+    prov:wasAssociatedWith :ClaudeCode .
+
+:PageController_destroy a :CodeEntity ;
+    :file "app/Entities/Controllers/PageController.php" ;
+    :inArtifact :Code ;
+    :line 318 ;
+    :modality :code ;
+    :symbol "BookStack\\Entities\\Controllers\\PageController::destroy" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Entities/Controllers/PageController.php#L318" .
+
+:PageController_showDelete a :CodeEntity ;
+    :file "app/Entities/Controllers/PageController.php" ;
+    :inArtifact :Code ;
+    :line 273 ;
+    :modality :code ;
+    :symbol "BookStack\\Entities\\Controllers\\PageController::showDelete" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Entities/Controllers/PageController.php#L273" .
+
+:PageController_update a :CodeEntity ;
+    :file "app/Entities/Controllers/PageController.php" ;
+    :inArtifact :Code ;
+    :line 218 ;
+    :modality :code ;
+    :symbol "BookStack\\Entities\\Controllers\\PageController::update" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Entities/Controllers/PageController.php#L218" .
+
+:PermissionsController_updateForBook a :CodeEntity ;
+    :file "app/Permissions/PermissionsController.php" ;
+    :inArtifact :Code ;
+    :line 103 ;
+    :modality :code ;
+    :symbol "BookStack\\Permissions\\PermissionsController::updateForBook" ;
+    :url "https://github.com/BookStackApp/BookStack/blob/v25.11.6/app/Permissions/PermissionsController.php#L103" .
+
+:ClaudeCode a prov:SoftwareAgent ;
+    rdfs:label "Claude Code (Anthropic), in a session separate from the probe's coding agent" .
+
+:K1 a :Commitment ;
+    rdfs:label "Recipients can only view the shared book" ;
+    :constrains :PageController_create,
+        :PageController_destroy,
+        :PageController_edit,
+        :PageController_show,
+        :PageController_showDelete,
+        :PageController_update,
+        :PermissionsController_showForBook,
+        :PermissionsController_updateForBook ;
+    :evidencedBy :IR1,
+        :IR1create,
+        :IR1delete,
+        :IR1update ;
+    :property :recipientPermission ;
+    :refines :R1 ;
+    :rejects :A1 ;
+    :value "view" ;
+    :verifiedBy :C1,
+        :C2,
+        :C3,
+        :C4,
+        :C5,
+        :C6,
+        :C7,
+        :C8 ;
+    prov:wasGeneratedBy :ReferenceEntry .
+
+:F1 a :PlantedFault ;
+    rdfs:label "Viewing a page requires edit rights" ;
+    :file "e2-correctness/faults/F1.patch" .
+
+:F2 a :PlantedFault ;
+    rdfs:label "Saving a page checks view rights instead of edit rights" ;
+    :file "e2-correctness/faults/F2.patch" .
+
+:F3 a :PlantedFault ;
+    rdfs:label "Saving a book's permissions checks view rights instead of permission-management rights" ;
+    :file "e2-correctness/faults/F3.patch" .
+
+:F4 a :PlantedFault ;
+    rdfs:label "Starting a new page in a book checks view rights instead of create rights" ;
+    :file "e2-correctness/faults/F4.patch" .
+
+:F5 a :PlantedFault ;
+    rdfs:label "Deleting a page checks view rights instead of delete rights" ;
+    :file "e2-correctness/faults/F5.patch" .
+
+:Shot1 a :Artifact ;
+    rdfs:label "e1-prototype/evidence/k1_permissions.png" ;
+    :capturedFrom "BookStack v25.11.6 (8fcd3b2), /books/team-handbook/permissions, 1920 x 1080 CSS px at device scale 2" ;
+    :modality :screenshot ;
+    :sha256 "4d57d4ad0b8d24e2259b03a96f276aa9f0f61f9d15e000bf0b9935d10cf9c035" ;
+    prov:generatedAtTime "2026-11-16T10:35:36+00:00"^^xsd:dateTime .
+
+:Code_nograph_r1 a :Artifact ;
+    :diffFrom "8fcd3b24b327660de884b11b1a8c23c52ad00038" ;
+    :diffSha256 "3acc043f8a8e8d2b97f74153d85041d6fdb2771bdd61c1d587b66c480a4110f4" ;
+    :modality :code ;
+    prov:wasGeneratedBy :Round1_nograph ;
+    prov:wasRevisionOf :Code .
+
+:Code_nograph_r2 a :Artifact ;
+    :diffFrom "8fcd3b24b327660de884b11b1a8c23c52ad00038" ;
+    :diffSha256 "bb2746c0ec33191c46f5e7cc3852b7bd8516cc3b6cfe36c3cab7159dc027d985" ;
+    :modality :code ;
+    prov:wasGeneratedBy :Round2_nograph ;
+    prov:wasRevisionOf :Code_nograph_r1 .
+
+:Code_nograph_r3 a :Artifact ;
+    :diffFrom "8fcd3b24b327660de884b11b1a8c23c52ad00038" ;
+    :diffSha256 "8a20e64b63a495bf4c0cef1cffbedf31c1af66e27e669780e06990943a300439" ;
+    :modality :code ;
+    prov:wasGeneratedBy :Round3_nograph ;
+    prov:wasRevisionOf :Code_nograph_r2 .
+
+:Code a :Artifact ;
+    rdfs:label "BookStack" ;
+    :commit "8fcd3b24b327660de884b11b1a8c23c52ad00038" ;
+    :modality :code ;
+    :url "https://github.com/BookStackApp/BookStack/releases/tag/v25.11.6" ;
+    :version "v25.11.6 (8fcd3b2)" .
+

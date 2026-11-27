@@ -1,0 +1,369 @@
+diff --git a/app/Entities/Controllers/PageController.php b/app/Entities/Controllers/PageController.php
+index 603d015..c6a8e3d 100644
+--- a/app/Entities/Controllers/PageController.php
++++ b/app/Entities/Controllers/PageController.php
+@@ -7,6 +7,7 @@ use BookStack\Activity\Tools\CommentTree;
+ use BookStack\Activity\Tools\UserEntityWatchOptions;
+ use BookStack\Entities\Models\Book;
+ use BookStack\Entities\Models\Chapter;
++use BookStack\Entities\Models\Page;
+ use BookStack\Entities\Queries\EntityQueries;
+ use BookStack\Entities\Queries\PageQueries;
+ use BookStack\Entities\Repos\PageRepo;
+@@ -311,21 +312,53 @@ class PageController extends Controller
+ 
+     /**
+      * Remove the specified page from storage.
++     * Optionally moves the page's attachments to another page first.
+      *
+      * @throws NotFoundException
++     * @throws NotifyException
++     * @throws ValidationException
+      * @throws Throwable
+      */
+-    public function destroy(string $bookSlug, string $pageSlug)
++    public function destroy(Request $request, string $bookSlug, string $pageSlug)
+     {
++        $this->validate($request, [
++            'reassign_attachments_to' => ['nullable', 'integer'],
++        ]);
++
+         $page = $this->queries->findVisibleBySlugsOrFail($bookSlug, $pageSlug);
+         $this->checkOwnablePermission(Permission::PageDelete, $page);
+         $parent = $page->getParent();
++        $attachmentsTarget = $this->getAttachmentsReassignTarget($request, $page);
+ 
+-        $this->pageRepo->destroy($page);
++        $this->pageRepo->destroy($page, $attachmentsTarget);
+ 
+         return redirect($parent->getUrl());
+     }
+ 
++    /**
++     * Get the page that the attachments of the given page should be moved to, if requested.
++     * Checks are made here, before anything is changed, so that a failure leaves the page intact.
++     *
++     * @throws NotFoundException
++     * @throws NotifyException
++     */
++    protected function getAttachmentsReassignTarget(Request $request, Page $page): ?Page
++    {
++        $targetId = intval($request->input('reassign_attachments_to'));
++        if ($targetId === 0) {
++            return null;
++        }
++
++        $target = $this->queries->findVisibleByIdOrFail($targetId);
++        if ($target->id === $page->id || $target->draft) {
++            throw new NotifyException(trans('errors.page_attachments_reassign_invalid'), $page->getUrl('/delete'));
++        }
++
++        $this->checkOwnablePermission(Permission::PageUpdate, $target);
++
++        return $target;
++    }
++
+     /**
+      * Remove the specified draft page from storage.
+      *
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..829be2d 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -19,6 +19,7 @@ use BookStack\Facades\Activity;
+ use BookStack\Permissions\Permission;
+ use BookStack\References\ReferenceStore;
+ use BookStack\References\ReferenceUpdater;
++use BookStack\Uploads\Attachment;
+ use BookStack\Util\DatabaseTransaction;
+ use Exception;
+ 
+@@ -124,8 +125,11 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, only increasing the revision count for non-minor edits
++        $isMinorEdit = filter_var($input['minor_edit'] ?? false, FILTER_VALIDATE_BOOLEAN);
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+@@ -211,16 +215,40 @@ class PageRepo
+ 
+     /**
+      * Destroy a page from the system.
++     * If a page is given to receive attachments, the attachments of the
++     * page to destroy are moved to that page before it is destroyed.
+      *
+      * @throws Exception
+      */
+-    public function destroy(Page $page): void
++    public function destroy(Page $page, ?Page $reassignAttachmentsTo = null): void
+     {
+-        $this->trashCan->softDestroyPage($page);
++        (new DatabaseTransaction(function () use ($page, $reassignAttachmentsTo) {
++            if ($reassignAttachmentsTo) {
++                $this->reassignAttachments($page, $reassignAttachmentsTo);
++            }
++
++            $this->trashCan->softDestroyPage($page);
++        }))->run();
++
+         Activity::add(ActivityType::PAGE_DELETE, $page);
+         $this->trashCan->autoClearOld();
+     }
+ 
++    /**
++     * Move the attachments of the given page to the target page.
++     * Moved attachments are placed after any existing attachments on the target page.
++     */
++    protected function reassignAttachments(Page $page, Page $target): void
++    {
++        $nextOrder = intval(Attachment::query()->where('uploaded_to', '=', $target->id)->max('order')) + 1;
++
++        foreach ($page->attachments as $attachment) {
++            $attachment->uploaded_to = $target->id;
++            $attachment->order = $nextOrder++;
++            $attachment->save();
++        }
++    }
++
+     /**
+      * Restores a revision's content back into a page.
+      */
+diff --git a/app/Entities/Tools/PermissionsUpdater.php b/app/Entities/Tools/PermissionsUpdater.php
+index fa9ae75..8dd32f3 100644
+--- a/app/Entities/Tools/PermissionsUpdater.php
++++ b/app/Entities/Tools/PermissionsUpdater.php
+@@ -12,6 +12,7 @@ use BookStack\Permissions\Permission;
+ use BookStack\Users\Models\Role;
+ use BookStack\Users\Models\User;
+ use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
+ 
+ class PermissionsUpdater
+ {
+@@ -35,11 +36,28 @@ class PermissionsUpdater
+         }
+ 
+         $entity->save();
++
++        if ($entity instanceof Book && $request->boolean('owner_cascade')) {
++            $this->updateChildOwnersFromBook($entity);
++        }
++
+         $entity->rebuildPermissions();
+ 
+         Activity::add(ActivityType::PERMISSIONS_UPDATE, $entity);
+     }
+ 
++    /**
++     * Set the owner of all chapters and pages within the given book to the book's current owner.
++     * Updates are made directly in the database so the book's permissions must be
++     * rebuilt afterward to reflect the new owners in the joint permissions.
++     */
++    protected function updateChildOwnersFromBook(Book $book): void
++    {
++        DB::table('entities')
++            ->where('book_id', '=', $book->id)
++            ->update(['owned_by' => $book->owned_by]);
++    }
++
+     /**
+      * Update permissions from API request data.
+      */
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..b1551c3 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -75,6 +75,7 @@ return [
+     'permissions_chapter_cascade' => 'Permissions set on chapters will automatically cascade to child pages, unless they have their own permissions defined.',
+     'permissions_save' => 'Save Permissions',
+     'permissions_owner' => 'Owner',
++    'permissions_owner_cascade' => 'Also give all chapters and pages in this book the new owner',
+     'permissions_role_everyone_else' => 'Everyone Else',
+     'permissions_role_everyone_else_desc' => 'Set permissions for all roles not specifically overridden.',
+     'permissions_role_override' => 'Override permissions for role',
+@@ -237,6 +238,9 @@ return [
+     'pages_delete_warning_template' => 'This page is in active use as a book or chapter default page template. These books or chapters will no longer have a default page template assigned after this page is deleted.',
+     'pages_delete_confirm' => 'Are you sure you want to delete this page?',
+     'pages_delete_draft_confirm' => 'Are you sure you want to delete this draft page?',
++    'pages_delete_reassign_attachments' => 'Move Attachments to Another Page',
++    'pages_delete_reassign_attachments_explain' => 'Optionally select a page to receive this page\'s attachments. Attachments are moved before this page is deleted, so links to them will keep working.',
++    'pages_delete_reassign_attachments_select' => 'Select a page to receive attachments',
+     'pages_editing_named' => 'Editing Page :pageName',
+     'pages_edit_draft_options' => 'Draft Options',
+     'pages_edit_save_draft' => 'Save Draft',
+@@ -256,6 +260,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/lang/en/errors.php b/lang/en/errors.php
+index 9d73837..d609e9c 100644
+--- a/lang/en/errors.php
++++ b/lang/en/errors.php
+@@ -64,6 +64,7 @@ return [
+     'page_draft_autosave_fail' => 'Failed to save draft. Ensure you have internet connection before saving this page',
+     'page_draft_delete_fail' => 'Failed to delete page draft and fetch current page saved content',
+     'page_custom_home_deletion' => 'Cannot delete a page while it is set as a homepage',
++    'page_attachments_reassign_invalid' => 'Attachments cannot be moved to the page being deleted or to a draft page',
+ 
+     // Entities
+     'entity_not_found' => 'Entity not found',
+diff --git a/resources/views/form/entity-permissions.blade.php b/resources/views/form/entity-permissions.blade.php
+index cf5314a..3574f54 100644
+--- a/resources/views/form/entity-permissions.blade.php
++++ b/resources/views/form/entity-permissions.blade.php
+@@ -29,6 +29,16 @@
+             <div class="form-group mb-m">
+                 <label for="owner">{{ trans('entities.permissions_owner') }}</label>
+                 @include('form.user-select', ['user' => $model->ownedBy, 'name' => 'owned_by'])
++                @if($model instanceof \BookStack\Entities\Models\Book)
++                    <div class="mt-s">
++                        @include('form.custom-checkbox', [
++                            'name' => 'owner_cascade',
++                            'value' => '1',
++                            'checked' => false,
++                            'label' => trans('entities.permissions_owner_cascade'),
++                        ])
++                    </div>
++                @endif
+             </div>
+         </div>
+     </div>
+diff --git a/resources/views/pages/delete.blade.php b/resources/views/pages/delete.blade.php
+index a9c4b73..d47249c 100644
+--- a/resources/views/pages/delete.blade.php
++++ b/resources/views/pages/delete.blade.php
+@@ -35,6 +35,18 @@
+                     <form action="{{ $page->getUrl() }}" method="POST">
+                         {!! csrf_field() !!}
+                         <input type="hidden" name="_method" value="DELETE">
++                        @if(!$page->draft)
++                            <div class="form-group">
++                                <label for="reassign_attachments_to">{{ trans('entities.pages_delete_reassign_attachments') }}</label>
++                                <p class="text-muted small">{{ trans('entities.pages_delete_reassign_attachments_explain') }}</p>
++                                @include('form.page-picker', [
++                                    'name' => 'reassign_attachments_to',
++                                    'placeholder' => trans('entities.pages_delete_reassign_attachments_select'),
++                                    'value' => null,
++                                    'selectorEndpoint' => '/search/entity-selector',
++                                ])
++                            </div>
++                        @endif
+                         <div class="form-group text-right">
+                             <a href="{{ $page->getUrl() }}" class="button outline">{{ trans('common.cancel') }}</a>
+                             <button type="submit" class="button">{{ trans('common.confirm') }}</button>
+@@ -45,4 +57,8 @@
+         </div>
+     </div>
+ 
++    @if(!$page->draft)
++        @include('entities.selector-popup')
++    @endif
++
+ @stop
+\ No newline at end of file
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..f223ee6 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -96,6 +96,15 @@
+     </div>
+ 
+     <div class="flex-container-row justify-flex-end gap-x-m items-center">
++        @if(!$isDraft)
++            @include('form.custom-checkbox', [
++                'name' => 'minor_edit',
++                'value' => '1',
++                'checked' => old('minor_edit'),
++                'label' => trans('entities.pages_edit_minor_edit'),
++            ])
++        @endif
++
+         <div component="dropdown"
+              option:dropdown:move-menu="true"
+              class="dropdown-container">
+diff --git a/tests/Entity/PageTest.php b/tests/Entity/PageTest.php
+index b9e1294..5a60dd8 100644
+--- a/tests/Entity/PageTest.php
++++ b/tests/Entity/PageTest.php
+@@ -4,6 +4,7 @@ namespace Tests\Entity;
+ 
+ use BookStack\Entities\Models\Book;
+ use BookStack\Entities\Models\Page;
++use BookStack\Uploads\Attachment;
+ use BookStack\Uploads\Image;
+ use Carbon\Carbon;
+ use Tests\TestCase;
+@@ -178,6 +179,62 @@ class PageTest extends TestCase
+         ]);
+     }
+ 
++    public function test_page_delete_form_includes_attachment_reassignment_field()
++    {
++        $page = $this->entities->page();
++
++        $resp = $this->asEditor()->get($page->getUrl('/delete'));
++        $this->withHtml($resp)->assertElementExists('form input[name="reassign_attachments_to"]');
++    }
++
++    public function test_page_delete_with_attachment_reassignment_moves_attachments_to_given_page()
++    {
++        $page = $this->entities->page();
++        $target = Page::query()->where('id', '!=', $page->id)->where('draft', '=', false)->firstOrFail();
++
++        $existingAttachment = Attachment::factory()->create(['uploaded_to' => $target->id, 'order' => 4]);
++        $firstAttachment = Attachment::factory()->create(['uploaded_to' => $page->id, 'order' => 0]);
++        $secondAttachment = Attachment::factory()->create(['uploaded_to' => $page->id, 'order' => 1]);
++
++        $resp = $this->asEditor()->delete($page->getUrl(), ['reassign_attachments_to' => $target->id]);
++        $resp->assertRedirect($page->getParent()->getUrl());
++
++        $page->refresh();
++        $this->assertNotNull($page->deleted_at);
++        $this->assertDatabaseHas('attachments', ['id' => $existingAttachment->id, 'uploaded_to' => $target->id, 'order' => 4]);
++        $this->assertDatabaseHas('attachments', ['id' => $firstAttachment->id, 'uploaded_to' => $target->id, 'order' => 5]);
++        $this->assertDatabaseHas('attachments', ['id' => $secondAttachment->id, 'uploaded_to' => $target->id, 'order' => 6]);
++    }
++
++    public function test_page_delete_with_attachment_reassignment_requires_update_permission_on_target()
++    {
++        $page = $this->entities->page();
++        $target = Page::query()->where('id', '!=', $page->id)->where('draft', '=', false)->firstOrFail();
++        $this->permissions->changeEntityOwner($target, $this->users->admin());
++        $this->permissions->setEntityPermissions($target, ['view'], [$this->users->editor()->roles()->first()]);
++        $attachment = Attachment::factory()->create(['uploaded_to' => $page->id]);
++
++        $resp = $this->asEditor()->delete($page->getUrl(), ['reassign_attachments_to' => $target->id]);
++        $this->assertPermissionError($resp);
++
++        $page->refresh();
++        $this->assertNull($page->deleted_at);
++        $this->assertDatabaseHas('attachments', ['id' => $attachment->id, 'uploaded_to' => $page->id]);
++    }
++
++    public function test_page_delete_with_attachment_reassignment_to_same_page_does_nothing()
++    {
++        $page = $this->entities->page();
++        $attachment = Attachment::factory()->create(['uploaded_to' => $page->id]);
++
++        $resp = $this->asEditor()->delete($page->getUrl(), ['reassign_attachments_to' => $page->id]);
++        $resp->assertRedirect($page->getUrl('/delete'));
++
++        $page->refresh();
++        $this->assertNull($page->deleted_at);
++        $this->assertDatabaseHas('attachments', ['id' => $attachment->id, 'uploaded_to' => $page->id]);
++    }
++
+     public function test_page_copy()
+     {
+         $page = $this->entities->page();

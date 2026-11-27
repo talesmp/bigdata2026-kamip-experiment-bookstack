@@ -1,0 +1,12 @@
+# BookStack itself: cloned at v25.11.6 by tools/bootstrap-bookstack.sh, never copied here.
+bookstack/
+
+# ARC-Bench's screenshots carry no license, so they are linked, not stored.
+# setup/scripts/fetch_arc_reference.py downloads them for local comparison only; anything built from them stays local.
+setup/crosscheck/arc-reference/
+setup/crosscheck/compare-v25.11.6/
+setup/crosscheck/editor-toolbar-tablet-mode.png
+setup/crosscheck/text-compare-v25.11.6.txt
+
+.DS_Store
+__pycache__/

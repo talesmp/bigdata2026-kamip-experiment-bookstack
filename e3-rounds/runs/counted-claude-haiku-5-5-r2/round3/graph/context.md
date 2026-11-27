@@ -1,0 +1,10 @@
+- **K1: Recipients can only view the shared book.** Property `recipientPermission` = `view`.
+  - It refines requirement R1, "Sharing a book": A book's owner can share the book with a role. The role's members are then the book's recipients.
+  - It rejects the alternative "Recipients can edit the shared book".
+  - Evidence, in a screenshot of BookStack v25.11.6 (8fcd3b2), /books/team-handbook/permissions, 1920 x 1080 CSS px at device scale 2:
+    - The Recipients row: View on; Create, Update and Delete off.
+    - The Recipients row's Create box, off.
+    - The Recipients row's Delete box, off.
+    - The Recipients row's Update box, off.
+  - It constrains PageController::create, PageController::destroy, PageController::edit, PageController::show, PageController::showDelete, PageController::update, PermissionsController::showForBook, PermissionsController::updateForBook.
+  - It's verified by 8 checks (C1, C2, C3, C4, C5, C6, C7, C8), which run after your change. You can't see or change them.

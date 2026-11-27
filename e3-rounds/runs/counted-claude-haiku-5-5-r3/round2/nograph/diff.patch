@@ -1,0 +1,120 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..6709da3 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -124,8 +124,11 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, only increasing the revision count for non-minor edits
++        $isMinorEdit = filter_var($input['minor_edit'] ?? false, FILTER_VALIDATE_BOOLEAN);
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/app/Entities/Tools/PermissionsUpdater.php b/app/Entities/Tools/PermissionsUpdater.php
+index fa9ae75..8dd32f3 100644
+--- a/app/Entities/Tools/PermissionsUpdater.php
++++ b/app/Entities/Tools/PermissionsUpdater.php
+@@ -12,6 +12,7 @@ use BookStack\Permissions\Permission;
+ use BookStack\Users\Models\Role;
+ use BookStack\Users\Models\User;
+ use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
+ 
+ class PermissionsUpdater
+ {
+@@ -35,11 +36,28 @@ class PermissionsUpdater
+         }
+ 
+         $entity->save();
++
++        if ($entity instanceof Book && $request->boolean('owner_cascade')) {
++            $this->updateChildOwnersFromBook($entity);
++        }
++
+         $entity->rebuildPermissions();
+ 
+         Activity::add(ActivityType::PERMISSIONS_UPDATE, $entity);
+     }
+ 
++    /**
++     * Set the owner of all chapters and pages within the given book to the book's current owner.
++     * Updates are made directly in the database so the book's permissions must be
++     * rebuilt afterward to reflect the new owners in the joint permissions.
++     */
++    protected function updateChildOwnersFromBook(Book $book): void
++    {
++        DB::table('entities')
++            ->where('book_id', '=', $book->id)
++            ->update(['owned_by' => $book->owned_by]);
++    }
++
+     /**
+      * Update permissions from API request data.
+      */
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..cd443e8 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -75,6 +75,7 @@ return [
+     'permissions_chapter_cascade' => 'Permissions set on chapters will automatically cascade to child pages, unless they have their own permissions defined.',
+     'permissions_save' => 'Save Permissions',
+     'permissions_owner' => 'Owner',
++    'permissions_owner_cascade' => 'Also give all chapters and pages in this book the new owner',
+     'permissions_role_everyone_else' => 'Everyone Else',
+     'permissions_role_everyone_else_desc' => 'Set permissions for all roles not specifically overridden.',
+     'permissions_role_override' => 'Override permissions for role',
+@@ -256,6 +257,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/form/entity-permissions.blade.php b/resources/views/form/entity-permissions.blade.php
+index cf5314a..3574f54 100644
+--- a/resources/views/form/entity-permissions.blade.php
++++ b/resources/views/form/entity-permissions.blade.php
+@@ -29,6 +29,16 @@
+             <div class="form-group mb-m">
+                 <label for="owner">{{ trans('entities.permissions_owner') }}</label>
+                 @include('form.user-select', ['user' => $model->ownedBy, 'name' => 'owned_by'])
++                @if($model instanceof \BookStack\Entities\Models\Book)
++                    <div class="mt-s">
++                        @include('form.custom-checkbox', [
++                            'name' => 'owner_cascade',
++                            'value' => '1',
++                            'checked' => false,
++                            'label' => trans('entities.permissions_owner_cascade'),
++                        ])
++                    </div>
++                @endif
+             </div>
+         </div>
+     </div>
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..f223ee6 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -96,6 +96,15 @@
+     </div>
+ 
+     <div class="flex-container-row justify-flex-end gap-x-m items-center">
++        @if(!$isDraft)
++            @include('form.custom-checkbox', [
++                'name' => 'minor_edit',
++                'value' => '1',
++                'checked' => old('minor_edit'),
++                'label' => trans('entities.pages_edit_minor_edit'),
++            ])
++        @endif
++
+         <div component="dropdown"
+              option:dropdown:move-menu="true"
+              class="dropdown-container">

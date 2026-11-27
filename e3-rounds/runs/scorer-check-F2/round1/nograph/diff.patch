@@ -1,0 +1,13 @@
+diff --git a/app/Entities/Controllers/PageController.php b/app/Entities/Controllers/PageController.php
+index 603d015..8ea7c81 100644
+--- a/app/Entities/Controllers/PageController.php
++++ b/app/Entities/Controllers/PageController.php
+@@ -221,7 +221,7 @@ class PageController extends Controller
+             'name' => ['required', 'string', 'max:255'],
+         ]);
+         $page = $this->queries->findVisibleBySlugsOrFail($bookSlug, $pageSlug);
+-        $this->checkOwnablePermission(Permission::PageUpdate, $page);
++        $this->checkOwnablePermission(Permission::PageView, $page);
+ 
+         $this->pageRepo->update($page, $request->all());
+ 

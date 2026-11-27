@@ -1,0 +1,4 @@
+round 1, nograph: 299 triples
+(d) shapes: conforms = True (1 ms)
+(b) live commitments another modality contradicts (16.2 ms):
+    (none)

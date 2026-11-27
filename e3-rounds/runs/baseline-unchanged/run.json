@@ -1,0 +1,11 @@
+{
+  "run": "baseline-unchanged",
+  "agent": "none: unchanged BookStack, to test the scorer",
+  "work": "/private/tmp/claude-502/-Users-USER-Desktop-RTE-Research-Current-State/265bd082-2f85-45f6-9207-7e0d4ef43e11/scratchpad/e3/baseline-unchanged",
+  "base_commit": "8fcd3b24b327660de884b11b1a8c23c52ad00038",
+  "created": "2026-11-26T04:00:26Z",
+  "arms": [
+    "graph",
+    "nograph"
+  ]
+}

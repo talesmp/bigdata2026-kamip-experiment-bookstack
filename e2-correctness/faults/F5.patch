@@ -1,0 +1,11 @@
+--- a/app/Entities/Controllers/PageController.php
++++ b/app/Entities/Controllers/PageController.php
+@@ -318,7 +318,7 @@
+     public function destroy(string $bookSlug, string $pageSlug)
+     {
+         $page = $this->queries->findVisibleBySlugsOrFail($bookSlug, $pageSlug);
+-        $this->checkOwnablePermission(Permission::PageDelete, $page);
++        $this->checkOwnablePermission(Permission::PageView, $page);
+         $parent = $page->getParent();
+ 
+         $this->pageRepo->destroy($page);

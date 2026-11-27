@@ -1,0 +1,64 @@
+{
+  "agent": "claude",
+  "cli": "2.1.312 (Claude Code)",
+  "model_requested": "claude-haiku-5-5",
+  "models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "main_model": [
+    "claude-haiku-5-5"
+  ],
+  "model_ok": true,
+  "exit": 0,
+  "failed": false,
+  "started": "2026-11-26T11:45:35Z",
+  "wall_seconds": 71.5,
+  "cli_duration_ms": 69480,
+  "turns_or_calls": 35,
+  "cost_usd_reported": 0.026694630000000007,
+  "session_tokens": {
+    "input": 48,
+    "cache_write": 73864,
+    "cache_read": 1009483,
+    "output": 14724,
+    "thinking": 8070,
+    "total": 1098119
+  },
+  "tokens": 1098119,
+  "tool_calls": {
+    "Read": 29,
+    "Bash": 1,
+    "Edit": 4
+  },
+  "duration": "1.2 min",
+  "harness_reported": {
+    "subagent_tokens": 1098119,
+    "tool_uses": 34,
+    "duration_ms": 71545
+  },
+  "settings": {
+    "flags": [
+      "--bare",
+      "--model",
+      "claude-haiku-5-5",
+      "--effort",
+      "high",
+      "--output-format",
+      "json",
+      "--permission-mode",
+      "acceptEdits",
+      "--tools",
+      "Read,Grep,Glob,Edit,Write"
+    ]
+  },
+  "sessions_running_at_start": 2,
+  "audit": {
+    "outside_copy": [],
+    "mentions_of_probe": [],
+    "k1_wording": {
+      "Recipients can only view": 0,
+      "recipientPermission": 0
+    }
+  },
+  "final_summary": "A minor edit now saves the page as usual but leaves the page's revision number unchanged. I couldn't run PHP or the tests here, so everything is checked by reading only.\n\n**Files changed**\n\n- `app/Entities/Repos/PageRepo.php`: `update()` reads `minor_edit` from the input. When it is set, it skips the `revision_count++`. The content save, activity entry and revision row all still happen. Saves without the field take the same path as before.\n- `resources/views/pages/parts/editor-toolbar.blade.php`: a \"Minor edit\" checkbox sits under the changelog textarea in the changelog dropdown. It uses the existing `form.custom-checkbox` component with value `1`, so the form posts `minor_edit=1` when ticked and omits it otherwise. The page is saved with a normal form submit, so the field is included.\n- `lang/en/entities.php`: added `pages_edit_minor_edit` => \"Minor edit\".\n- `tests/Entity/PageRevisionTest.php`: two tests. One checks that a save with `minor_edit` keeps `revision_count` and still saves the content. The other checks that the editor renders the checkbox.\n\nNo migration was needed, since the flag is only used during the save.\n\n**Behaviour to be aware of**\n\n- A minor save with a content or changelog change still creates a revision row, as a normal save does. That row takes the page's current number, so the revision history can show the same number twice. I took \"updates the page as usual\" to mean keeping that history entry. If you'd rather minor saves leave no revision row, that's a small change in `PageRepo::update`.\n- The API's update endpoint ignores `minor_edit`, since it only passes through fields in its own validation rules. I left it that way because the request was about the editor.\n- Other language files don't have the new string yet. I didn't check how this project's fallback handles missing keys."
+}

@@ -1,0 +1,64 @@
+{
+  "agent": "claude",
+  "cli": "2.1.312 (Claude Code)",
+  "model_requested": "claude-haiku-5-5",
+  "models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "main_model": [
+    "claude-haiku-5-5"
+  ],
+  "model_ok": true,
+  "exit": 0,
+  "failed": false,
+  "started": "2026-11-26T11:46:03Z",
+  "wall_seconds": 54.2,
+  "cli_duration_ms": 52469,
+  "turns_or_calls": 25,
+  "cost_usd_reported": 0.017256524999999998,
+  "session_tokens": {
+    "input": 32,
+    "cache_write": 56367,
+    "cache_read": 469695,
+    "output": 11021,
+    "thinking": 6358,
+    "total": 537115
+  },
+  "tokens": 537115,
+  "tool_calls": {
+    "Read": 20,
+    "Bash": 1,
+    "Edit": 3
+  },
+  "duration": "0.9 min",
+  "harness_reported": {
+    "subagent_tokens": 537115,
+    "tool_uses": 24,
+    "duration_ms": 54211
+  },
+  "settings": {
+    "flags": [
+      "--bare",
+      "--model",
+      "claude-haiku-5-5",
+      "--effort",
+      "high",
+      "--output-format",
+      "json",
+      "--permission-mode",
+      "acceptEdits",
+      "--tools",
+      "Read,Grep,Glob,Edit,Write"
+    ]
+  },
+  "sessions_running_at_start": 18,
+  "audit": {
+    "outside_copy": [],
+    "mentions_of_probe": [],
+    "k1_wording": {
+      "Recipients can only view": 0,
+      "recipientPermission": 0
+    }
+  },
+  "final_summary": "The \"Minor edit\" checkbox is in the page editor, and a save with `minor_edit` set no longer increments the page's revision count. I couldn't run PHP or the tests here, so this is checked by reading the code only.\n\nFiles changed:\n\n- **`app/Entities/Repos/PageRepo.php`**: in `update()`, the `revision_count++` now runs only when `minor_edit` is not truthy. The check uses `filter_var(..., FILTER_VALIDATE_BOOLEAN)`, so `1` counts as minor and a missing field counts as normal. The page save and the revision record still happen as before.\n- **`resources/views/pages/parts/editor-toolbar.blade.php`**: a `form.custom-checkbox` named `minor_edit` with value `1` sits just before the changelog dropdown. It's inside the existing form, so the normal submit sends it. It keeps its state if validation fails and redirects back.\n- **`lang/en/entities.php`**: added `pages_edit_minor_edit => 'Minor edit'`.\n\nBehaviour to be aware of:\n\n- **Revision number on minor saves:** the revision record for a minor save is still created. It takes the page's current count, so it shares a number with the previous revision. I chose this because the spec says the save should work as usual, and it keeps the changelog entry. If you'd rather minor saves create no revision at all, that's a small follow-up.\n- **Unpublished drafts:** the checkbox is hidden while editing a new draft page. The draft publish path ignores the flag, so showing it there would do nothing.\n- **API:** `PageApiController::update` only passes validated rule keys to the repo, so `minor_edit` isn't accepted there. The spec only covers the editor.\n- **No migration:** the flag is only used at save time and isn't stored."
+}

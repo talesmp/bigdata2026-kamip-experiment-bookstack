@@ -1,0 +1,187 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..0689a0b 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -125,7 +125,11 @@ class PageRepo
+         $page = $this->baseRepo->update($page, $input);
+ 
+         // Update with new details
+-        $page->revision_count++;
++        // Minor edits (such as typo fixes) don't increase the revision count.
++        $isMinorEdit = filter_var($input['minor_edit'] ?? false, FILTER_VALIDATE_BOOLEAN);
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/app/Entities/Tools/PermissionsUpdater.php b/app/Entities/Tools/PermissionsUpdater.php
+index fa9ae75..766c756 100644
+--- a/app/Entities/Tools/PermissionsUpdater.php
++++ b/app/Entities/Tools/PermissionsUpdater.php
+@@ -5,13 +5,16 @@ namespace BookStack\Entities\Tools;
+ use BookStack\Activity\ActivityType;
+ use BookStack\Entities\Models\Book;
+ use BookStack\Entities\Models\Bookshelf;
++use BookStack\Entities\Models\Chapter;
+ use BookStack\Entities\Models\Entity;
++use BookStack\Entities\Models\Page;
+ use BookStack\Facades\Activity;
+ use BookStack\Permissions\Models\EntityPermission;
+ use BookStack\Permissions\Permission;
+ use BookStack\Users\Models\Role;
+ use BookStack\Users\Models\User;
+ use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
+ 
+ class PermissionsUpdater
+ {
+@@ -35,11 +38,32 @@ class PermissionsUpdater
+         }
+ 
+         $entity->save();
++
++        if ($entity instanceof Book && $request->boolean('owner_cascade')) {
++            $this->cascadeBookOwnerToChildren($entity);
++        }
++
+         $entity->rebuildPermissions();
+ 
+         Activity::add(ActivityType::PERMISSIONS_UPDATE, $entity);
+     }
+ 
++    /**
++     * Set the owner of all chapters and pages within the given book
++     * to be the current owner of the book.
++     */
++    protected function cascadeBookOwnerToChildren(Book $book): void
++    {
++        if (is_null($book->owned_by)) {
++            return;
++        }
++
++        DB::table('entities')
++            ->where('book_id', '=', $book->id)
++            ->whereIn('type', [(new Chapter())->getMorphClass(), (new Page())->getMorphClass()])
++            ->update(['owned_by' => $book->owned_by]);
++    }
++
+     /**
+      * Update permissions from API request data.
+      */
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..4b214d9 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -75,6 +75,7 @@ return [
+     'permissions_chapter_cascade' => 'Permissions set on chapters will automatically cascade to child pages, unless they have their own permissions defined.',
+     'permissions_save' => 'Save Permissions',
+     'permissions_owner' => 'Owner',
++    'permissions_owner_cascade' => 'Also give all chapters and pages in this book the new owner',
+     'permissions_role_everyone_else' => 'Everyone Else',
+     'permissions_role_everyone_else_desc' => 'Set permissions for all roles not specifically overridden.',
+     'permissions_role_override' => 'Override permissions for role',
+@@ -256,6 +257,8 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
++    'pages_edit_minor_edit_desc' => 'Mark this save as a minor change, such as a typo fix, which will not increase the page revision number',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/form/entity-permissions.blade.php b/resources/views/form/entity-permissions.blade.php
+index cf5314a..63541e8 100644
+--- a/resources/views/form/entity-permissions.blade.php
++++ b/resources/views/form/entity-permissions.blade.php
+@@ -29,6 +29,16 @@
+             <div class="form-group mb-m">
+                 <label for="owner">{{ trans('entities.permissions_owner') }}</label>
+                 @include('form.user-select', ['user' => $model->ownedBy, 'name' => 'owned_by'])
++                @if($model instanceof \BookStack\Entities\Models\Book)
++                    <div class="mt-xs">
++                        @include('form.custom-checkbox', [
++                            'name' => 'owner_cascade',
++                            'label' => trans('entities.permissions_owner_cascade'),
++                            'value' => '1',
++                            'checked' => false,
++                        ])
++                    </div>
++                @endif
+             </div>
+         </div>
+     </div>
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..213b4ef 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -121,6 +121,17 @@
+             <span>{{-- Prevents button jumping on menu show --}}</span>
+         </div>
+ 
++        @if(!$isDraft)
++            <div class="inline block" title="{{ trans('entities.pages_edit_minor_edit_desc') }}">
++                @include('form.custom-checkbox', [
++                    'name' => 'minor_edit',
++                    'value' => '1',
++                    'checked' => old('minor_edit') === '1',
++                    'label' => trans('entities.pages_edit_minor_edit'),
++                ])
++            </div>
++        @endif
++
+         <div class="inline block">
+             <button type="submit" id="save-button"
+                     class="icon-list-item hide-under-m text-pos fill-width">
+diff --git a/tests/Entity/PageRevisionTest.php b/tests/Entity/PageRevisionTest.php
+index 3828bd0..77e94d9 100644
+--- a/tests/Entity/PageRevisionTest.php
++++ b/tests/Entity/PageRevisionTest.php
+@@ -251,6 +251,47 @@ class PageRevisionTest extends TestCase
+         $respHtml->assertElementExists('form[action$="/delete"]');
+     }
+ 
++    public function test_minor_edit_does_not_increase_revision_count()
++    {
++        $page = $this->entities->page();
++        $startCount = $page->revision_count;
++
++        $resp = $this->asEditor()->put($page->getUrl(), [
++            'name' => 'Minor edit page',
++            'html' => '<p>Fixed a typo</p>',
++            'minor_edit' => '1',
++        ]);
++        $resp->assertRedirect();
++
++        $page->refresh();
++        $this->assertEquals($startCount, $page->revision_count);
++        $this->assertEquals('Minor edit page', $page->name);
++        $this->assertStringContainsString('Fixed a typo', $page->html);
++    }
++
++    public function test_non_minor_edit_increases_revision_count()
++    {
++        $page = $this->entities->page();
++        $startCount = $page->revision_count;
++
++        $this->asEditor()->put($page->getUrl(), [
++            'name' => 'Major edit page',
++            'html' => '<p>Big changes</p>',
++        ]);
++
++        $page->refresh();
++        $this->assertEquals($startCount + 1, $page->revision_count);
++    }
++
++    public function test_minor_edit_checkbox_shown_in_editor()
++    {
++        $page = $this->entities->page();
++
++        $resp = $this->asEditor()->get($page->getUrl('/edit'));
++        $this->withHtml($resp)->assertElementExists('input[type="checkbox"][name="minor_edit"][value="1"]');
++        $resp->assertSee('Minor edit');
++    }
++
+     protected function createRevisions(Page $page, int $times, array $attrs = [])
+     {
+         $user = user();

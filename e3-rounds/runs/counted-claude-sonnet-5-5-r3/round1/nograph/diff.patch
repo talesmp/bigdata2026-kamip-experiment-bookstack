@@ -1,0 +1,76 @@
+diff --git a/app/Entities/Controllers/PageRevisionController.php b/app/Entities/Controllers/PageRevisionController.php
+index 35f1e8d..24cada8 100644
+--- a/app/Entities/Controllers/PageRevisionController.php
++++ b/app/Entities/Controllers/PageRevisionController.php
+@@ -53,6 +53,7 @@ class PageRevisionController extends Controller
+             'page'        => $page,
+             'listOptions' => $listOptions,
+             'oldestRevisionId' => $page->revisions()->min('id'),
++            'currentRevisionId' => $page->currentRevision?->id,
+         ]);
+     }
+ 
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..91da7b9 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -125,7 +125,11 @@ class PageRepo
+         $page = $this->baseRepo->update($page, $input);
+ 
+         // Update with new details
+-        $page->revision_count++;
++        // Minor edits are saved as usual but don't increase the revision count.
++        $isMinorEdit = !empty($input['minor_edit']);
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..4624124 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -256,6 +256,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..0e770ec 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -96,6 +96,17 @@
+     </div>
+ 
+     <div class="flex-container-row justify-flex-end gap-x-m items-center">
++        @if(!$isDraft)
++            <div class="inline block">
++                @include('form.custom-checkbox', [
++                    'name' => 'minor_edit',
++                    'label' => trans('entities.pages_edit_minor_edit'),
++                    'value' => '1',
++                    'checked' => (bool) old('minor_edit'),
++                ])
++            </div>
++        @endif
++
+         <div component="dropdown"
+              option:dropdown:move-menu="true"
+              class="dropdown-container">
+diff --git a/resources/views/pages/revisions.blade.php b/resources/views/pages/revisions.blade.php
+index e8eb8d6..204e4fc 100644
+--- a/resources/views/pages/revisions.blade.php
++++ b/resources/views/pages/revisions.blade.php
+@@ -39,7 +39,7 @@
+                     @foreach($revisions as $index => $revision)
+                         @include('pages.parts.revisions-index-row', [
+                                 'revision' => $revision,
+-                                'current' => $page->revision_count === $revision->revision_number,
++                                'current' => $page->revision_count === $revision->revision_number && $currentRevisionId === $revision->id,
+                                 'oldest' => $oldestRevisionId === $revision->id,
+                             ])
+                     @endforeach

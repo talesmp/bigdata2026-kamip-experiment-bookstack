@@ -1,0 +1,19 @@
+{
+  "index_after_login": "http://localhost:8080",
+  "book": "http://localhost:8080/books/accounts-department",
+  "books": "http://localhost:8080/books",
+  "chapter": "http://localhost:8080/books/accounts-department/chapter/pension-providers",
+  "create_book": "http://localhost:8080/shelves/internal-departments/create-book",
+  "create_chapter": "http://localhost:8080/books/accounts-department/create-chapter",
+  "create_shelf": "http://localhost:8080/create-shelf",
+  "delete_book": "http://localhost:8080/books/accounts-department/delete",
+  "delete_draft": "http://localhost:8080/books/accounts-department/draft/45/delete",
+  "delete_shelves": "http://localhost:8080/shelves/internal-departments/delete",
+  "edit_book": "http://localhost:8080/books/accounts-department/edit",
+  "edit_shelve": "http://localhost:8080/shelves/internal-departments/edit",
+  "favourites": "http://localhost:8080/favourites",
+  "page": "http://localhost:8080/books/admins-only-book/page/10-admins-intro",
+  "page_draft": "http://localhost:8080/books/accounts-department/draft/44",
+  "shelf": "http://localhost:8080/shelves/demo-content",
+  "shelves": "http://localhost:8080/shelves/internal-departments"
+}

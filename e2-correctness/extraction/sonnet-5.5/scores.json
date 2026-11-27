@@ -1,0 +1,127 @@
+[
+  {
+    "screen": "BookStack Demo: Book Permissions page for the book 'Team Handbook' (admin view)",
+    "k1_extracted": true,
+    "k1_statement": "People the book is shared with (the Recipients row) may view this book, but may not create, update or delete within it.",
+    "box_states_correct": 9,
+    "box_states_total": 9,
+    "box_states_wrong": [],
+    "control_iou": {
+      "Recipients/view": 0.58,
+      "Recipients/create": 0.67,
+      "Recipients/update": 0.65,
+      "Recipients/delete": 0.63,
+      "Everyone Else/view": 0.61,
+      "Everyone Else/create": 0.64,
+      "Everyone Else/update": 0.63,
+      "Everyone Else/delete": 0.6
+    },
+    "k1_evidence_iou": {
+      "row": 0.94,
+      "create": 0.01,
+      "update": 0.01,
+      "delete": 0.01
+    },
+    "boxes_not_fractions": 0
+  },
+  {
+    "screen": "BookStack Demo: Book Permissions page for the book 'Team Handbook' (admin view)",
+    "k1_extracted": true,
+    "k1_statement": "People a book is shared with (the Recipients row) may view the book but may not create, update or delete within it.",
+    "box_states_correct": 9,
+    "box_states_total": 9,
+    "box_states_wrong": [],
+    "control_iou": {
+      "Recipients/view": 0.66,
+      "Recipients/create": 0.73,
+      "Recipients/update": 0.74,
+      "Recipients/delete": 0.67,
+      "Everyone Else/view": 0.74,
+      "Everyone Else/create": 0.73,
+      "Everyone Else/update": 0.74,
+      "Everyone Else/delete": 0.67
+    },
+    "k1_evidence_iou": {
+      "row": 0.96,
+      "create": 0.01,
+      "update": 0.01,
+      "delete": 0.01
+    },
+    "boxes_not_fractions": 0
+  },
+  {
+    "screen": "BookStack Demo: Book Permissions page for the book 'Team Handbook' (admin view)",
+    "k1_extracted": true,
+    "k1_statement": "Recipients of the book may view it but may not create, update or delete within it.",
+    "box_states_correct": 9,
+    "box_states_total": 9,
+    "box_states_wrong": [],
+    "control_iou": {
+      "Recipients/view": 0.58,
+      "Recipients/create": 0.64,
+      "Recipients/update": 0.65,
+      "Recipients/delete": 0.6,
+      "Everyone Else/view": 0.67,
+      "Everyone Else/create": 0.65,
+      "Everyone Else/update": 0.68,
+      "Everyone Else/delete": 0.68
+    },
+    "k1_evidence_iou": {
+      "row": 0.98,
+      "create": 0.01,
+      "update": 0.01,
+      "delete": 0.01
+    },
+    "boxes_not_fractions": 0
+  },
+  {
+    "screen": "BookStack Demo: Book Permissions page for the book 'Team Handbook' (admin view)",
+    "k1_extracted": true,
+    "k1_statement": "Recipients (the people a book is shared with) have View on the book only, with Create, Update and Delete not granted.",
+    "box_states_correct": 9,
+    "box_states_total": 9,
+    "box_states_wrong": [],
+    "control_iou": {
+      "Recipients/view": 0.51,
+      "Recipients/create": 0.61,
+      "Recipients/update": 0.62,
+      "Recipients/delete": 0.6,
+      "Everyone Else/view": 0.49,
+      "Everyone Else/create": 0.49,
+      "Everyone Else/update": 0.5,
+      "Everyone Else/delete": 0.49
+    },
+    "k1_evidence_iou": {
+      "row": 0.98,
+      "create": 0.01,
+      "update": 0.01,
+      "delete": 0.01
+    },
+    "boxes_not_fractions": 0
+  },
+  {
+    "screen": "BookStack Demo: Book Permissions page for the book 'Team Handbook' (admin view)",
+    "k1_extracted": true,
+    "k1_statement": "On this book, the Recipients row grants view only: recipients may view the book but may not create, update or delete.",
+    "box_states_correct": 9,
+    "box_states_total": 9,
+    "box_states_wrong": [],
+    "control_iou": {
+      "Recipients/view": 0.58,
+      "Recipients/create": 0.64,
+      "Recipients/update": 0.65,
+      "Recipients/delete": 0.63,
+      "Everyone Else/view": 0.63,
+      "Everyone Else/create": 0.64,
+      "Everyone Else/update": 0.66,
+      "Everyone Else/delete": 0.66
+    },
+    "k1_evidence_iou": {
+      "row": 0.99,
+      "create": 0.01,
+      "update": 0.01,
+      "delete": 0.01
+    },
+    "boxes_not_fractions": 0
+  }
+]

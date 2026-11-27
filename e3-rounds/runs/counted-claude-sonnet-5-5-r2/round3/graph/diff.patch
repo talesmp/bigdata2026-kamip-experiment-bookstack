@@ -1,0 +1,240 @@
+diff --git a/app/Entities/Controllers/PageController.php b/app/Entities/Controllers/PageController.php
+index 603d015..29d2839 100644
+--- a/app/Entities/Controllers/PageController.php
++++ b/app/Entities/Controllers/PageController.php
+@@ -22,6 +22,7 @@ use BookStack\Exceptions\PermissionsException;
+ use BookStack\Http\Controller;
+ use BookStack\Permissions\Permission;
+ use BookStack\References\ReferenceFetcher;
++use BookStack\Util\DatabaseTransaction;
+ use Exception;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
+ use Illuminate\Http\Request;
+@@ -315,12 +316,42 @@ class PageController extends Controller
+      * @throws NotFoundException
+      * @throws Throwable
+      */
+-    public function destroy(string $bookSlug, string $pageSlug)
++    public function destroy(Request $request, string $bookSlug, string $pageSlug)
+     {
+         $page = $this->queries->findVisibleBySlugsOrFail($bookSlug, $pageSlug);
+         $this->checkOwnablePermission(Permission::PageDelete, $page);
+         $parent = $page->getParent();
+ 
++        // Validate any attachment receiving page before anything is deleted or moved
++        $attachmentReceiver = null;
++        $receiverInput = trim((string) $request->input('reassign_attachments_to', ''));
++        if ($receiverInput !== '') {
++            $receiverId = str_starts_with($receiverInput, 'page:') ? substr($receiverInput, 5) : $receiverInput;
++            if (!ctype_digit($receiverId) || intval($receiverId) === $page->id) {
++                $this->showErrorNotification(trans('errors.reassign_attachments_page_invalid'));
++
++                return redirect($page->getUrl('/delete'));
++            }
++
++            $attachmentReceiver = $this->queries->findVisibleById(intval($receiverId));
++            if (!$attachmentReceiver) {
++                $this->showErrorNotification(trans('errors.reassign_attachments_page_invalid'));
++
++                return redirect($page->getUrl('/delete'));
++            }
++
++            $this->checkOwnablePermission(Permission::PageUpdate, $attachmentReceiver);
++        }
++
++        if ($attachmentReceiver) {
++            (new DatabaseTransaction(function () use ($page, $attachmentReceiver) {
++                $this->pageRepo->reassignAttachments($page, $attachmentReceiver);
++                $this->pageRepo->destroy($page);
++            }))->run();
++
++            return redirect($parent->getUrl());
++        }
++
+         $this->pageRepo->destroy($page);
+ 
+         return redirect($parent->getUrl());
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..915238b 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -19,6 +19,7 @@ use BookStack\Facades\Activity;
+ use BookStack\Permissions\Permission;
+ use BookStack\References\ReferenceStore;
+ use BookStack\References\ReferenceUpdater;
++use BookStack\Uploads\Attachment;
+ use BookStack\Util\DatabaseTransaction;
+ use Exception;
+ 
+@@ -124,8 +125,11 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, only increasing the revision count for non-minor edits
++        $minorEdit = in_array($input['minor_edit'] ?? null, [1, '1', true], true);
++        if (!$minorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+@@ -221,6 +225,25 @@ class PageRepo
+         $this->trashCan->autoClearOld();
+     }
+ 
++    /**
++     * Move all attachments of the given page to another page, ordering them after
++     * any attachments the receiving page already has.
++     */
++    public function reassignAttachments(Page $from, Page $to): void
++    {
++        $nextOrder = intval(Attachment::query()->where('uploaded_to', '=', $to->id)->max('order')) + 1;
++        $attachments = Attachment::query()
++            ->where('uploaded_to', '=', $from->id)
++            ->orderBy('order', 'asc')
++            ->get();
++
++        foreach ($attachments as $attachment) {
++            $attachment->uploaded_to = $to->id;
++            $attachment->order = $nextOrder++;
++            $attachment->save();
++        }
++    }
++
+     /**
+      * Restores a revision's content back into a page.
+      */
+diff --git a/app/Entities/Tools/PermissionsUpdater.php b/app/Entities/Tools/PermissionsUpdater.php
+index fa9ae75..8ae386a 100644
+--- a/app/Entities/Tools/PermissionsUpdater.php
++++ b/app/Entities/Tools/PermissionsUpdater.php
+@@ -35,11 +35,26 @@ class PermissionsUpdater
+         }
+ 
+         $entity->save();
++
++        if ($entity instanceof Book && $request->get('owner_cascade') === '1' && $entity->owned_by) {
++            $this->cascadeOwnerToBookContents($entity);
++        }
++
+         $entity->rebuildPermissions();
+ 
+         Activity::add(ActivityType::PERMISSIONS_UPDATE, $entity);
+     }
+ 
++    /**
++     * Set the owner of all chapters and pages within the given book to be the book's owner.
++     * Updates directly, so that the content's updated timestamps are not changed.
++     */
++    protected function cascadeOwnerToBookContents(Book $book): void
++    {
++        $book->chapters()->withTrashed()->toBase()->update(['owned_by' => $book->owned_by]);
++        $book->pages()->withTrashed()->toBase()->update(['owned_by' => $book->owned_by]);
++    }
++
+     /**
+      * Update permissions from API request data.
+      */
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..f1b55fd 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -162,6 +162,7 @@ return [
+     'books_save' => 'Save Book',
+     'books_permissions' => 'Book Permissions',
+     'books_permissions_updated' => 'Book Permissions Updated',
++    'permissions_owner_cascade' => 'Also give all chapters and pages in this book the new owner',
+     'books_empty_contents' => 'No pages or chapters have been created for this book.',
+     'books_empty_create_page' => 'Create a new page',
+     'books_empty_sort_current_book' => 'Sort the current book',
+@@ -237,6 +238,8 @@ return [
+     'pages_delete_warning_template' => 'This page is in active use as a book or chapter default page template. These books or chapters will no longer have a default page template assigned after this page is deleted.',
+     'pages_delete_confirm' => 'Are you sure you want to delete this page?',
+     'pages_delete_draft_confirm' => 'Are you sure you want to delete this draft page?',
++    'pages_delete_reassign_attachments' => 'Move attachments to another page (optional)',
++    'pages_delete_reassign_attachments_desc' => 'Attachments of this page will no longer be available once it is deleted. Choose a page below to move them to first. You must be able to edit the chosen page.',
+     'pages_editing_named' => 'Editing Page :pageName',
+     'pages_edit_draft_options' => 'Draft Options',
+     'pages_edit_save_draft' => 'Save Draft',
+@@ -256,6 +259,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/lang/en/errors.php b/lang/en/errors.php
+index 9d73837..89b8d6a 100644
+--- a/lang/en/errors.php
++++ b/lang/en/errors.php
+@@ -58,6 +58,7 @@ return [
+ 
+     // Attachments
+     'attachment_not_found' => 'Attachment not found',
++    'reassign_attachments_page_invalid' => 'The selected page to receive the attachments could not be found or is not valid',
+     'attachment_upload_error' => 'An error occurred uploading the attachment file',
+ 
+     // Pages
+diff --git a/resources/views/form/entity-permissions.blade.php b/resources/views/form/entity-permissions.blade.php
+index cf5314a..3574f54 100644
+--- a/resources/views/form/entity-permissions.blade.php
++++ b/resources/views/form/entity-permissions.blade.php
+@@ -29,6 +29,16 @@
+             <div class="form-group mb-m">
+                 <label for="owner">{{ trans('entities.permissions_owner') }}</label>
+                 @include('form.user-select', ['user' => $model->ownedBy, 'name' => 'owned_by'])
++                @if($model instanceof \BookStack\Entities\Models\Book)
++                    <div class="mt-s">
++                        @include('form.custom-checkbox', [
++                            'name' => 'owner_cascade',
++                            'value' => '1',
++                            'checked' => false,
++                            'label' => trans('entities.permissions_owner_cascade'),
++                        ])
++                    </div>
++                @endif
+             </div>
+         </div>
+     </div>
+diff --git a/resources/views/pages/delete.blade.php b/resources/views/pages/delete.blade.php
+index a9c4b73..a8a3275 100644
+--- a/resources/views/pages/delete.blade.php
++++ b/resources/views/pages/delete.blade.php
+@@ -35,6 +35,13 @@
+                     <form action="{{ $page->getUrl() }}" method="POST">
+                         {!! csrf_field() !!}
+                         <input type="hidden" name="_method" value="DELETE">
++                        @if(!$page->draft)
++                            <div class="form-group">
++                                <label>{{ trans('entities.pages_delete_reassign_attachments') }}</label>
++                                <p class="small text-muted mb-s">{{ trans('entities.pages_delete_reassign_attachments_desc') }}</p>
++                                @include('entities.selector', ['name' => 'reassign_attachments_to', 'entityTypes' => 'page', 'entityPermission' => 'page-update'])
++                            </div>
++                        @endif
+                         <div class="form-group text-right">
+                             <a href="{{ $page->getUrl() }}" class="button outline">{{ trans('common.cancel') }}</a>
+                             <button type="submit" class="button">{{ trans('common.confirm') }}</button>
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..aa30223 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -116,6 +116,16 @@
+                         placeholder="{{ trans('entities.pages_edit_enter_changelog') }}"
+                     ></textarea>
+                     <small refs="page-editor@changelogCounter" class="text-muted mt-xs">0 / 180</small>
++                    @if(!$isDraft)
++                        <div class="mt-s">
++                            @include('form.custom-checkbox', [
++                                'name' => 'minor_edit',
++                                'value' => '1',
++                                'checked' => false,
++                                'label' => trans('entities.pages_edit_minor_edit'),
++                            ])
++                        </div>
++                    @endif
+                 </li>
+             </ul>
+             <span>{{-- Prevents button jumping on menu show --}}</span>

@@ -1,0 +1,51 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..d341efa 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -125,7 +125,11 @@ class PageRepo
+         $page = $this->baseRepo->update($page, $input);
+ 
+         // Update with new details
+-        $page->revision_count++;
++        // Minor edits don't increase the revision count
++        $isMinorEdit = !empty($input['minor_edit']);
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..4624124 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -256,6 +256,7 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..04de595 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -96,6 +96,17 @@
+     </div>
+ 
+     <div class="flex-container-row justify-flex-end gap-x-m items-center">
++        @if(!$isDraft)
++            <div class="inline block">
++                @include('form.custom-checkbox', [
++                    'name' => 'minor_edit',
++                    'label' => trans('entities.pages_edit_minor_edit'),
++                    'value' => '1',
++                    'checked' => false,
++                ])
++            </div>
++        @endif
++
+         <div component="dropdown"
+              option:dropdown:move-menu="true"
+              class="dropdown-container">

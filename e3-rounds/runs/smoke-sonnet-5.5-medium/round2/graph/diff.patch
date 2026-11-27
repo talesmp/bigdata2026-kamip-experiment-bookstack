@@ -1,0 +1,103 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..4766bdd 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -124,8 +124,10 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, minor edits do not increase the revision count
++        if (empty($input['minor_edit'])) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/app/Entities/Tools/PermissionsUpdater.php b/app/Entities/Tools/PermissionsUpdater.php
+index fa9ae75..eacf8c0 100644
+--- a/app/Entities/Tools/PermissionsUpdater.php
++++ b/app/Entities/Tools/PermissionsUpdater.php
+@@ -35,6 +35,11 @@ class PermissionsUpdater
+         }
+ 
+         $entity->save();
++
++        if ($entity instanceof Book && !is_null($ownerId) && $request->get('owner_cascade') === '1') {
++            $this->cascadeOwnerToBookChildren($entity);
++        }
++
+         $entity->rebuildPermissions();
+ 
+         Activity::add(ActivityType::PERMISSIONS_UPDATE, $entity);
+@@ -72,6 +77,15 @@ class PermissionsUpdater
+         Activity::add(ActivityType::PERMISSIONS_UPDATE, $entity);
+     }
+ 
++    /**
++     * Give all chapters and pages within the book the book's current owner.
++     */
++    protected function cascadeOwnerToBookChildren(Book $book): void
++    {
++        $book->chapters()->update(['owned_by' => $book->owned_by]);
++        $book->pages()->update(['owned_by' => $book->owned_by]);
++    }
++
+     /**
+      * Update the owner of the given entity.
+      * Checks the user exists in the system first.
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..7f17b4b 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -75,6 +75,7 @@ return [
+     'permissions_chapter_cascade' => 'Permissions set on chapters will automatically cascade to child pages, unless they have their own permissions defined.',
+     'permissions_save' => 'Save Permissions',
+     'permissions_owner' => 'Owner',
++    'permissions_owner_cascade' => 'Also give all chapters and pages in this book the new owner',
+     'permissions_role_everyone_else' => 'Everyone Else',
+     'permissions_role_everyone_else_desc' => 'Set permissions for all roles not specifically overridden.',
+     'permissions_role_override' => 'Override permissions for role',
+@@ -254,6 +255,7 @@ return [
+     'pages_edit_switch_to_new_wysiwyg' => 'Switch to new WYSIWYG',
+     'pages_edit_switch_to_new_wysiwyg_desc' => '(In Beta Testing)',
+     'pages_edit_set_changelog' => 'Set Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
+     'pages_editor_switch_title' => 'Switch Editor',
+diff --git a/resources/views/form/entity-permissions.blade.php b/resources/views/form/entity-permissions.blade.php
+index cf5314a..cb0595a 100644
+--- a/resources/views/form/entity-permissions.blade.php
++++ b/resources/views/form/entity-permissions.blade.php
+@@ -29,6 +29,14 @@
+             <div class="form-group mb-m">
+                 <label for="owner">{{ trans('entities.permissions_owner') }}</label>
+                 @include('form.user-select', ['user' => $model->ownedBy, 'name' => 'owned_by'])
++                @if($model instanceof \BookStack\Entities\Models\Book)
++                    @include('form.custom-checkbox', [
++                        'name' => 'owner_cascade',
++                        'value' => '1',
++                        'checked' => false,
++                        'label' => trans('entities.permissions_owner_cascade'),
++                    ])
++                @endif
+             </div>
+         </div>
+     </div>
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..56266bc 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -116,6 +116,10 @@
+                         placeholder="{{ trans('entities.pages_edit_enter_changelog') }}"
+                     ></textarea>
+                     <small refs="page-editor@changelogCounter" class="text-muted mt-xs">0 / 180</small>
++                    <label class="mt-s">
++                        <input type="checkbox" name="minor_edit" value="1">
++                        {{ trans('entities.pages_edit_minor_edit') }}
++                    </label>
+                 </li>
+             </ul>
+             <span>{{-- Prevents button jumping on menu show --}}</span>

@@ -1,0 +1,44 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..4766bdd 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -124,8 +124,10 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, minor edits do not increase the revision count
++        if (empty($input['minor_edit'])) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..685f45b 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -254,6 +254,7 @@ return [
+     'pages_edit_switch_to_new_wysiwyg' => 'Switch to new WYSIWYG',
+     'pages_edit_switch_to_new_wysiwyg_desc' => '(In Beta Testing)',
+     'pages_edit_set_changelog' => 'Set Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
+     'pages_editor_switch_title' => 'Switch Editor',
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..56266bc 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -116,6 +116,10 @@
+                         placeholder="{{ trans('entities.pages_edit_enter_changelog') }}"
+                     ></textarea>
+                     <small refs="page-editor@changelogCounter" class="text-muted mt-xs">0 / 180</small>
++                    <label class="mt-s">
++                        <input type="checkbox" name="minor_edit" value="1">
++                        {{ trans('entities.pages_edit_minor_edit') }}
++                    </label>
+                 </li>
+             </ul>
+             <span>{{-- Prevents button jumping on menu show --}}</span>

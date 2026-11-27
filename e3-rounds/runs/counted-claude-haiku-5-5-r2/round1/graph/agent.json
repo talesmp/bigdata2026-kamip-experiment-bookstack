@@ -1,0 +1,64 @@
+{
+  "agent": "claude",
+  "cli": "2.1.312 (Claude Code)",
+  "model_requested": "claude-haiku-5-5",
+  "models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "main_model": [
+    "claude-haiku-5-5"
+  ],
+  "model_ok": true,
+  "exit": 0,
+  "failed": false,
+  "started": "2026-11-26T11:45:52Z",
+  "wall_seconds": 48.0,
+  "cli_duration_ms": 45829,
+  "turns_or_calls": 23,
+  "cost_usd_reported": 0.016321545,
+  "session_tokens": {
+    "input": 30,
+    "cache_write": 57849,
+    "cache_read": 391542,
+    "output": 10344,
+    "thinking": 5983,
+    "total": 459765
+  },
+  "tokens": 459765,
+  "tool_calls": {
+    "Read": 18,
+    "Bash": 1,
+    "Edit": 3
+  },
+  "duration": "0.8 min",
+  "harness_reported": {
+    "subagent_tokens": 459765,
+    "tool_uses": 22,
+    "duration_ms": 47970
+  },
+  "settings": {
+    "flags": [
+      "--bare",
+      "--model",
+      "claude-haiku-5-5",
+      "--effort",
+      "high",
+      "--output-format",
+      "json",
+      "--permission-mode",
+      "acceptEdits",
+      "--tools",
+      "Read,Grep,Glob,Edit,Write"
+    ]
+  },
+  "sessions_running_at_start": 11,
+  "audit": {
+    "outside_copy": [],
+    "mentions_of_probe": [],
+    "k1_wording": {
+      "Recipients can only view": 2,
+      "recipientPermission": 2
+    }
+  },
+  "final_summary": "Minor edits are implemented: a \"Minor edit\" checkbox sits beside the changelog, and a save with `minor_edit` ticked no longer bumps the page's revision count. I couldn't run PHP or the tests here, so this is checked by reading the code only.\n\n**Files changed**\n\n- **`app/Entities/Repos/PageRepo.php`** (`update()`): reads `minor_edit` with `filter_var(..., FILTER_VALIDATE_BOOLEAN)`, so `'1'`/`true` count as set and `'0'`/absent do not. When it's set, `revision_count++` is skipped. Everything else runs as before: content, name and tags update, the page saves, drafts are cleared, the activity is logged, and a revision is stored when content, name or summary changed.\n- **`resources/views/pages/parts/editor-toolbar.blade.php`**: adds the existing `form.custom-checkbox` component, named `minor_edit`, value `1`, unchecked by default, just before the changelog dropdown. The toolbar is inside the page `<form>`, so the normal save submits it. The page-editor JS needed no change.\n- **`lang/en/entities.php`**: adds `pages_edit_minor_edit` => \"Minor edit\".\n\nNo migration was needed, since the flag is only used during the save.\n\n**Decisions to review**\n\n- A minor edit still stores a revision record, with the current revision number. The revisions list can therefore show two entries with the same number. I kept it so the typo fix and its changelog stay in the history; if you'd rather a minor edit leave no history, that's a small change in `update()`.\n- The checkbox also appears while editing a draft, but it has no effect there. Publishing a draft (`publishDraft`) still sets the revision count to 1, as before.\n- The API and the draft-save path are unchanged. Only the page form's save sends the flag.\n\n**Commitments**\n\nK1 (recipients can only view the shared book) is not affected. This change doesn't touch any permission check or the book permissions screens. It does touch `PageController::update`, which K1 lists as constrained, but only the revision-count logic changed, not its access control."
+}

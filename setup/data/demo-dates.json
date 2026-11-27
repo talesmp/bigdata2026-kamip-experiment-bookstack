@@ -1,0 +1,13 @@
+{
+  "about": "Exact dates of the BookStack demo content that ARC-Bench's screenshots show, read as a guest from demo.bookstackapp.com on 2026-11-16 (each date is the title attribute of the relative time BookStack prints). arc_shows is the relative time in the ARC screenshot named, at arc-bench commit 4ea079aba16900d122b2eb1396eec573fc542f18. BookStack rounds relative times down (Carbon 3.10.3, tested on v25.07.3), so 'N years ago' means the capture was at least N and less than N+1 years after the date.",
+  "items": [
+    {"what": "Shelf 'Internal Departments' created (Barry Jenkins)", "date": "2021-10-17T12:53:53Z", "source": "https://demo.bookstackapp.com/shelves/internal-departments", "arc_screenshot": "shelves.png", "arc_shows_years": 4},
+    {"what": "Shelf 'Internal Departments' updated (Admin)", "date": "2022-05-01T14:22:01Z", "source": "https://demo.bookstackapp.com/shelves/internal-departments", "arc_screenshot": "shelves.png", "arc_shows_years": 3},
+    {"what": "Book 'Sales Department' created", "date": "2022-05-01T14:08:56Z", "source": "https://demo.bookstackapp.com/shelves/internal-departments", "arc_screenshot": "shelves.png", "arc_shows_years": 3},
+    {"what": "Book 'Marketing Depertment' created", "date": "2022-05-01T14:18:14Z", "source": "https://demo.bookstackapp.com/", "arc_screenshot": "shelves.png", "arc_shows_years": 3},
+    {"what": "Activity 'Admin updated page Logging in to the demo site'", "date": "2022-11-08T10:36:17Z", "source": "https://demo.bookstackapp.com/", "arc_screenshot": "index_after_login.png", "arc_shows_years": 3},
+    {"what": "Book 'Accounts Department' created (Kate Basledon)", "date": "2021-10-17T12:18:39Z", "source": "https://demo.bookstackapp.com/books/accounts-department", "arc_screenshot": "book.png", "arc_shows_years": 4},
+    {"what": "Chapter 'Pension Providers' created (Kate Basledon)", "date": "2021-10-17T12:23:33Z", "source": "https://demo.bookstackapp.com/books/accounts-department/chapter/pension-providers", "arc_screenshot": "chapter.png", "arc_shows_years": 4},
+    {"what": "Shelf 'Demo Content' created (Kate Basledon)", "date": "2021-10-17T13:05:12Z", "source": "https://demo.bookstackapp.com/shelves/demo-content", "arc_screenshot": "shelf.png", "arc_shows_years": 4}
+  ]
+}

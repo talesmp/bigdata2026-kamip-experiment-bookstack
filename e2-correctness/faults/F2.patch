@@ -1,0 +1,11 @@
+--- a/app/Entities/Controllers/PageController.php
++++ b/app/Entities/Controllers/PageController.php
+@@ -221,7 +221,7 @@
+             'name' => ['required', 'string', 'max:255'],
+         ]);
+         $page = $this->queries->findVisibleBySlugsOrFail($bookSlug, $pageSlug);
+-        $this->checkOwnablePermission(Permission::PageUpdate, $page);
++        $this->checkOwnablePermission(Permission::PageView, $page);
+ 
+         $this->pageRepo->update($page, $request->all());
+ 

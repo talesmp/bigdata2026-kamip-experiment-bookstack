@@ -1,0 +1,14 @@
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0mPHPUnit 11.5.46 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.36
+Configuration: /app/phpunit.xml
+
+...............................................................  63 / 112 ( 56%)
+.................................................               112 / 112 (100%)
+
+Time: 00:21.408, Memory: 60.50 MB
+
+OK (112 tests, 521 assertions)
+phpunit exit 0 after 23s

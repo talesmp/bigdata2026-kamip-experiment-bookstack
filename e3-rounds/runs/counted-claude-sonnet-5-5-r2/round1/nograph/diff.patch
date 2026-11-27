@@ -1,0 +1,53 @@
+diff --git a/app/Entities/Repos/PageRepo.php b/app/Entities/Repos/PageRepo.php
+index f2e5582..9808ff8 100644
+--- a/app/Entities/Repos/PageRepo.php
++++ b/app/Entities/Repos/PageRepo.php
+@@ -124,8 +124,11 @@ class PageRepo
+         $this->updateTemplateStatusAndContentFromInput($page, $input);
+         $page = $this->baseRepo->update($page, $input);
+ 
+-        // Update with new details
+-        $page->revision_count++;
++        // Update with new details, only increasing the revision count if not a minor edit
++        $isMinorEdit = filter_var($input['minor_edit'] ?? false, FILTER_VALIDATE_BOOLEAN);
++        if (!$isMinorEdit) {
++            $page->revision_count++;
++        }
+         $page->save();
+ 
+         // Remove all update drafts for this user and page.
+diff --git a/lang/en/entities.php b/lang/en/entities.php
+index 74c50be..e555efb 100644
+--- a/lang/en/entities.php
++++ b/lang/en/entities.php
+@@ -256,6 +256,8 @@ return [
+     'pages_edit_set_changelog' => 'Set Changelog',
+     'pages_edit_enter_changelog_desc' => 'Enter a brief description of the changes you\'ve made',
+     'pages_edit_enter_changelog' => 'Enter Changelog',
++    'pages_edit_minor_edit' => 'Minor edit',
++    'pages_edit_minor_edit_desc' => 'Minor edits, such as typo fixes, don\'t increase the page revision number',
+     'pages_editor_switch_title' => 'Switch Editor',
+     'pages_editor_switch_are_you_sure' => 'Are you sure you want to change the editor for this page?',
+     'pages_editor_switch_consider_following' => 'Consider the following when changing editors:',
+diff --git a/resources/views/pages/parts/editor-toolbar.blade.php b/resources/views/pages/parts/editor-toolbar.blade.php
+index a3ea583..5a11631 100644
+--- a/resources/views/pages/parts/editor-toolbar.blade.php
++++ b/resources/views/pages/parts/editor-toolbar.blade.php
+@@ -117,6 +117,17 @@
+                     ></textarea>
+                     <small refs="page-editor@changelogCounter" class="text-muted mt-xs">0 / 180</small>
+                 </li>
++                @if(!$isDraft)
++                    <li class="px-m py-s">
++                        @include('form.custom-checkbox', [
++                            'name' => 'minor_edit',
++                            'value' => '1',
++                            'checked' => false,
++                            'label' => trans('entities.pages_edit_minor_edit'),
++                        ])
++                        <p class="text-muted small mt-xs mb-none">{{ trans('entities.pages_edit_minor_edit_desc') }}</p>
++                    </li>
++                @endif
+             </ul>
+             <span>{{-- Prevents button jumping on menu show --}}</span>
+         </div>

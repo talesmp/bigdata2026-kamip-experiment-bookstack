@@ -1,0 +1,11 @@
+--- a/app/Entities/Controllers/PageController.php
++++ b/app/Entities/Controllers/PageController.php
+@@ -51,7 +51,7 @@
+             $parent = $this->entityQueries->books->findVisibleBySlugOrFail($bookSlug);
+         }
+ 
+-        $this->checkOwnablePermission(Permission::PageCreate, $parent);
++        $this->checkOwnablePermission(Permission::BookView, $parent);
+ 
+         // Redirect to draft edit screen if signed in
+         if ($this->isSignedIn()) {

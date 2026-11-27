@@ -1,0 +1,38 @@
+graph/k1.ttl: 245 triples
+
+(d) SHACL shapes as printed: conforms = True
+
+(a) before editing PageController::update (":share" replaced):
+    (':K1', ':C1', ':IR1')
+    (':K1', ':C1', ':IR1create')
+    (':K1', ':C1', ':IR1delete')
+    (':K1', ':C1', ':IR1update')
+    (':K1', ':C2', ':IR1')
+    (':K1', ':C2', ':IR1create')
+    (':K1', ':C2', ':IR1delete')
+    (':K1', ':C2', ':IR1update')
+    (':K1', ':C3', ':IR1')
+    (':K1', ':C3', ':IR1create')
+    (':K1', ':C3', ':IR1delete')
+    (':K1', ':C3', ':IR1update')
+    (':K1', ':C4', ':IR1')
+    (':K1', ':C4', ':IR1create')
+    (':K1', ':C4', ':IR1delete')
+    (':K1', ':C4', ':IR1update')
+    (':K1', ':C5', ':IR1')
+    (':K1', ':C5', ':IR1create')
+    (':K1', ':C5', ':IR1delete')
+    (':K1', ':C5', ':IR1update')
+
+(b) live commitments another modality contradicts (none expected before any change):
+    (none)
+
+(c) gaps, as printed (K1 expected: only the screenshot states it):
+    (':K1', ':IR1')
+    (':K1', ':IR1create')
+    (':K1', ':IR1delete')
+    (':K1', ':IR1update')
+
+Negative test 1, K1 without :verifiedBy: conforms = False (expected False)
+    (a) on it returns 0 rows (expected 0: the query drops a commitment with no check)
+Negative test 2, checks without prov:wasGeneratedBy: conforms = False (expected False)

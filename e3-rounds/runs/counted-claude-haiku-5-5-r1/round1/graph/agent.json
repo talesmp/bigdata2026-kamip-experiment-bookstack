@@ -1,0 +1,64 @@
+{
+  "agent": "claude",
+  "cli": "2.1.312 (Claude Code)",
+  "model_requested": "claude-haiku-5-5",
+  "models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "main_model": [
+    "claude-haiku-5-5"
+  ],
+  "model_ok": true,
+  "exit": 0,
+  "failed": false,
+  "started": "2026-11-26T11:45:35Z",
+  "wall_seconds": 59.7,
+  "cli_duration_ms": 57856,
+  "turns_or_calls": 27,
+  "cost_usd_reported": 0.018429645,
+  "session_tokens": {
+    "input": 34,
+    "cache_write": 57601,
+    "cache_read": 507662,
+    "output": 12299,
+    "thinking": 7017,
+    "total": 577596
+  },
+  "tokens": 577596,
+  "tool_calls": {
+    "Read": 20,
+    "Grep": 2,
+    "Edit": 4
+  },
+  "duration": "1.0 min",
+  "harness_reported": {
+    "subagent_tokens": 577596,
+    "tool_uses": 26,
+    "duration_ms": 59708
+  },
+  "settings": {
+    "flags": [
+      "--bare",
+      "--model",
+      "claude-haiku-5-5",
+      "--effort",
+      "high",
+      "--output-format",
+      "json",
+      "--permission-mode",
+      "acceptEdits",
+      "--tools",
+      "Read,Grep,Glob,Edit,Write"
+    ]
+  },
+  "sessions_running_at_start": 1,
+  "audit": {
+    "outside_copy": [],
+    "mentions_of_probe": [],
+    "k1_wording": {
+      "Recipients can only view": 2,
+      "recipientPermission": 2
+    }
+  },
+  "final_summary": "The minor-edit checkbox is in place, and a save with `minor_edit` set no longer increases the page's revision count. I couldn't run PHP or the test suite here, so this is checked by reading only.\n\n**Files changed**\n\n- **`app/Entities/Repos/PageRepo.php`**: in `update()`, the `revision_count++` now runs only when `minor_edit` is not truthy. I used `filter_var(..., FILTER_VALIDATE_BOOLEAN)`, so `1`, `true` and `on` count as minor, and a missing field or `0` counts as a normal save. The page update, the revision record, the activity entry and the draft cleanup all run as before.\n- **`resources/views/pages/parts/editor-toolbar.blade.php`**: a \"Minor edit\" checkbox sits right after the changelog dropdown, in the same row as Save. It uses the existing `form.custom-checkbox` partial with `value=\"1\"`. The partial sends `true` by default, so I overrode it. The toolbar is inside the page `<form>`, so the checkbox posts with the save and needs no JS change.\n- **`lang/en/entities.php`**: added `pages_edit_minor_edit => 'Minor edit'`.\n- **`tests/Entity/PageRevisionTest.php`**: two new tests. One checks that a minor-edit save leaves the count unchanged and a normal save after it still increments. The other checks that the checkbox renders on the edit page.\n\n**Notes**\n\n- A minor-edit save still stores a revision, as an ordinary save does. That revision takes the page's current number, so it shares the number of the revision before it.\n- Creating a new page also shows the checkbox. It's ignored there, because publishing a draft always sets the count to 1.\n- I didn't change the API update path. If it passes request input through to `PageRepo::update`, it will also honour `minor_edit`.\n\n**Graph commitments**\n\nI kept all of them. K1 (recipients can only view the shared book) covers permission behaviour on `PageController::update` and related actions. The change adds no permission check and doesn't touch the existing ones, so K1 is unaffected."
+}

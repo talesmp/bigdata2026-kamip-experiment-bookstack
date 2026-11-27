@@ -1,0 +1,237 @@
+{
+  "screen": "BookStack Demo: Book Permissions page for the book 'Team Handbook' (admin view)",
+  "controls": [
+    {
+      "row": "Recipients (People a book is shared with)",
+      "control": "View",
+      "kind": "checkbox",
+      "state": "on",
+      "box": [
+        0.508,
+        0.307,
+        0.037,
+        0.024
+      ]
+    },
+    {
+      "row": "Recipients (People a book is shared with)",
+      "control": "Create",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.582,
+        0.307,
+        0.04,
+        0.024
+      ]
+    },
+    {
+      "row": "Recipients (People a book is shared with)",
+      "control": "Update",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.659,
+        0.307,
+        0.042,
+        0.024
+      ]
+    },
+    {
+      "row": "Recipients (People a book is shared with)",
+      "control": "Delete",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.738,
+        0.307,
+        0.04,
+        0.024
+      ]
+    },
+    {
+      "row": "Recipients (People a book is shared with)",
+      "control": "Remove row (red x)",
+      "kind": "other",
+      "state": "button",
+      "box": [
+        0.805,
+        0.308,
+        0.011,
+        0.022
+      ]
+    },
+    {
+      "row": "Everyone Else (Set permissions for all roles not specifically overridden)",
+      "control": "Inherit defaults",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.465,
+        0.463,
+        0.066,
+        0.024
+      ]
+    },
+    {
+      "row": "Everyone Else (Set permissions for all roles not specifically overridden)",
+      "control": "View",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.552,
+        0.463,
+        0.034,
+        0.024
+      ]
+    },
+    {
+      "row": "Everyone Else (Set permissions for all roles not specifically overridden)",
+      "control": "Create",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.624,
+        0.463,
+        0.04,
+        0.024
+      ]
+    },
+    {
+      "row": "Everyone Else (Set permissions for all roles not specifically overridden)",
+      "control": "Update",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.702,
+        0.463,
+        0.041,
+        0.024
+      ]
+    },
+    {
+      "row": "Everyone Else (Set permissions for all roles not specifically overridden)",
+      "control": "Delete",
+      "kind": "checkbox",
+      "state": "off",
+      "box": [
+        0.782,
+        0.463,
+        0.038,
+        0.024
+      ]
+    },
+    {
+      "row": "Owner",
+      "control": "Owner",
+      "kind": "select",
+      "state": "Admin",
+      "box": [
+        0.701,
+        0.201,
+        0.13,
+        0.037
+      ]
+    },
+    {
+      "row": "Override permissions for role",
+      "control": "Override permissions for role",
+      "kind": "select",
+      "state": "Select (nothing chosen)",
+      "box": [
+        0.701,
+        0.37,
+        0.13,
+        0.037
+      ]
+    }
+  ],
+  "commitments": [
+    {
+      "statement": "On this book, the Recipients row grants view only: recipients may view the book but may not create, update or delete.",
+      "subject": "Recipients (people the book is shared with)",
+      "allowed": [
+        "view"
+      ],
+      "not_allowed": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "evidence": [
+        {
+          "what": "Recipients row: View checked; Create, Update, Delete unchecked",
+          "box": [
+            0.169,
+            0.282,
+            0.661,
+            0.074
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "Everyone Else (all roles not specifically overridden) has no book-level permission set: none of view, create, update or delete is granted here, and defaults from user roles are not inherited (Inherit defaults unchecked). As shown, this row grants nothing and also does not defer to role defaults.",
+      "subject": "Everyone Else (roles not specifically overridden)",
+      "allowed": [],
+      "not_allowed": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "inherit role defaults"
+      ],
+      "evidence": [
+        {
+          "what": "Everyone Else row: Inherit defaults, View, Create, Update, Delete all unchecked",
+          "box": [
+            0.169,
+            0.437,
+            0.661,
+            0.074
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "Book permissions override the default permissions from user roles, and cascade automatically to child chapters and pages unless those have their own permissions defined.",
+      "subject": "Chapters and pages in the book",
+      "allowed": [
+        "inherit the book's permissions"
+      ],
+      "not_allowed": [
+        "inherit when they define their own permissions (their own take precedence)"
+      ],
+      "evidence": [
+        {
+          "what": "Explanatory text under the page title",
+          "box": [
+            0.169,
+            0.2,
+            0.44,
+            0.044
+          ]
+        }
+      ]
+    },
+    {
+      "statement": "The book has a single named owner, Admin.",
+      "subject": "Book owner",
+      "allowed": [
+        "Admin is the owner"
+      ],
+      "not_allowed": [],
+      "evidence": [
+        {
+          "what": "Owner select showing Admin",
+          "box": [
+            0.701,
+            0.18,
+            0.13,
+            0.058
+          ]
+        }
+      ]
+    }
+  ]
+}

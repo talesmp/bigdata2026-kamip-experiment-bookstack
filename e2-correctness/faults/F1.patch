@@ -1,0 +1,10 @@
+--- a/app/Entities/Controllers/PageController.php
++++ b/app/Entities/Controllers/PageController.php
+@@ -139,6 +139,7 @@
+     {
+         try {
+             $page = $this->queries->findVisibleBySlugsOrFail($bookSlug, $pageSlug);
++            $this->checkOwnablePermission(Permission::PageUpdate, $page);
+         } catch (NotFoundException $e) {
+             $revision = $this->entityQueries->revisions->findLatestVersionBySlugs($bookSlug, $pageSlug);
+             $page = $revision->page ?? null;
